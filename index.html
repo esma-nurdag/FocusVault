@@ -1,0 +1,4711 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusVault - Visual Theme & Security Edition</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface"></script>
+
+    <style>
+         :root {
+            --panel-bg: rgba(28, 31, 38, 0.94);
+            --accent-color: #e94560;
+            --border-color: #323746;
+            --text-color: #e6eaf0;
+            --card-bg: rgba(36, 40, 50, 0.96);
+        }
+        
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background-color: #16181d;
+            background-image: none;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        .ai-camera-container,
+        .timer-display,
+        .todo-container,
+        .modal-content,
+        .dropdown-menu,
+        .cal-toast-card {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        
+        .main-app {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            width: 100%;
+            max-width: 1340px;
+        }
+        
+        .top-controls {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+        
+        .icon-btn {
+            background-color: #18181b;
+            color: white;
+            border: 2px solid var(--accent-color);
+            padding: 8px 15px;
+            font-size: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        
+        .icon-btn:hover {
+            background-color: var(--accent-color);
+            color: white;
+        }
+        
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 45px;
+            right: 0;
+            background-color: var(--panel-bg);
+            border: 2px solid var(--accent-color);
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+            z-index: 100;
+            width: 235px;
+            overflow: hidden;
+        }
+        
+        .dropdown-menu.show {
+            display: block;
+        }
+        
+        .menu-item {
+            padding: 12px 18px;
+            color: var(--text-color);
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 15px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+        
+        .menu-item:hover {
+            background-color: var(--accent-color);
+            color: white;
+        }
+        
+        .theme-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 15px;
+            max-height: 60vh;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        
+        .theme-thumb-card {
+            position: relative;
+            height: 115px;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 2px solid var(--border-color);
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+        
+        .theme-thumb-card:hover {
+            transform: scale(1.04);
+            border-color: var(--accent-color);
+            box-shadow: 0 0 15px var(--accent-color);
+        }
+        
+        .theme-thumb-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        
+        .theme-solid-preview {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+        }
+        
+        .theme-thumb-card .theme-label {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.82);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            text-align: center;
+            padding: 5px 0;
+        }
+        
+        .theme-del-btn {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(233, 69, 96, 0.92);
+            color: white;
+            border: none;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .add-custom-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(233, 69, 96, 0.16);
+            border: 2px dashed var(--accent-color);
+            color: var(--text-color);
+            font-weight: bold;
+            text-align: center;
+            padding: 10px;
+        }
+        
+        .add-custom-card:hover {
+            background: rgba(233, 69, 96, 0.32);
+        }
+        
+        .middle-section {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 26px;
+            flex-wrap: nowrap;
+            width: 100%;
+            margin-top: 40px;
+        }
+        
+        .ai-camera-container {
+            background-color: var(--panel-bg);
+            padding: 15px;
+            border-radius: 15px;
+            border: 2px solid var(--border-color);
+            width: 325px;
+            height: 410px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.25);
+        }
+        
+        .ai-camera-header {
+            color: var(--accent-color);
+            margin: 0 0 8px 0;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+        }
+        
+        #aiKameraFeed {
+            width: 100%;
+            height: 295px;
+            background: black;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            transform: scaleX(-1);
+            object-fit: cover;
+        }
+        
+        .ai-status-badge {
+            width: 100%;
+            text-align: center;
+            font-size: 12px;
+            padding: 7px 6px;
+            border-radius: 6px;
+            background: var(--card-bg);
+            color: #2ecc71;
+            font-weight: bold;
+            margin-top: 6px;
+            box-sizing: border-box;
+            border: 1px solid var(--border-color);
+        }
+        
+        .timer-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .timer-display {
+            font-size: 100px;
+            font-weight: bold;
+            color: var(--accent-color);
+            border: 10px solid var(--border-color);
+            border-radius: 50%;
+            width: 340px;
+            height: 340px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--panel-bg);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.25);
+        }
+        
+        .bottom-controls {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            background: var(--panel-bg);
+            padding: 12px 22px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .time-input {
+            width: 80px;
+            padding: 8px;
+            font-size: 18px;
+            text-align: center;
+            border-radius: 8px;
+            border: 2px solid var(--border-color);
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            font-weight: bold;
+        }
+        
+        .pomodoro-btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .pomo-btn {
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        
+        .btn-start {
+            background-color: var(--accent-color);
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn-start:hover {
+            opacity: 0.9;
+        }
+        
+        .btn-pause {
+            background-color: #f39c12;
+        }
+        
+        .btn-pause:hover {
+            background-color: #f1c40f;
+        }
+        
+        .btn-reset {
+            background-color: #34495e;
+        }
+        
+        .btn-reset:hover {
+            background-color: #2c3e50;
+        }
+        
+        .status-text {
+            color: #2ecc71;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .todo-container {
+            background-color: var(--panel-bg);
+            padding: 15px;
+            border-radius: 15px;
+            border: 2px solid var(--border-color);
+            width: 270px;
+            height: 410px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.25);
+        }
+        
+        .todo-header {
+            margin: 0 0 10px 0;
+            color: var(--accent-color);
+            text-align: center;
+            font-size: 16px;
+        }
+        
+        .todo-input-group {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .todo-input-group input {
+            flex: 1;
+            padding: 8px;
+            font-size: 12px;
+            border-radius: 5px;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-color);
+        }
+        
+        .todo-input-group button {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            font-size: 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .todo-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .todo-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--card-bg);
+            padding: 8px;
+            border-radius: 5px;
+            border-left: 3px solid var(--accent-color);
+            font-size: 13px;
+            color: var(--text-color);
+        }
+        
+        .todo-item.completed span {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+        
+        .todo-item input[type="checkbox"] {
+            cursor: pointer;
+            transform: scale(1.1);
+            margin-right: 8px;
+        }
+        
+        .del-btn {
+            background: none;
+            border: none;
+            color: var(--accent-color);
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .cat-alarm-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(233, 69, 96, 0.95);
+            z-index: 4000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .cat-alarm-content {
+            background: #16213e;
+            padding: 30px;
+            border-radius: 20px;
+            border: 4px solid white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+            max-width: 520px;
+            color: white;
+        }
+        
+        .cat-gif {
+            width: 250px;
+            height: 250px;
+            border-radius: 15px;
+            margin: 15px 0;
+            object-fit: cover;
+            border: 3px solid var(--accent-color);
+        }
+        
+        .biometric-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 3000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        
+        .fingerprint-icon {
+            font-size: 100px;
+            color: var(--border-color);
+            animation: scan 1.5s infinite alternate;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes scan {
+            0% {
+                color: #333;
+                transform: scale(1);
+            }
+            100% {
+                color: var(--accent-color);
+                text-shadow: 0 0 40px var(--accent-color);
+                transform: scale(1.1);
+            }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.82);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content.login-size {
+            width: 550px;
+            max-width: 92%;
+            background-color: var(--panel-bg);
+            border: 2px solid var(--accent-color);
+            border-radius: 12px;
+            padding: 25px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            max-height: 92vh;
+            overflow-y: auto;
+            color: var(--text-color);
+        }
+        
+        .auth-input {
+            width: 100%;
+            padding: 11px 12px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-color);
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        
+        .password-wrapper {
+            position: relative;
+            width: 100%;
+            margin-bottom: 12px;
+        }
+        
+        .password-wrapper input {
+            width: 100%;
+            padding: 11px 45px 11px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-color);
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        
+        .password-wrapper .eye-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            user-select: none;
+            font-size: 18px;
+        }
+        
+        .link-btn {
+            background: none;
+            border: none;
+            color: #f39c12;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 12px;
+            text-decoration: underline;
+            align-self: center;
+        }
+        
+        .link-btn:hover {
+            color: var(--accent-color);
+        }
+        
+        .security-question-box {
+            background: rgba(15, 52, 96, 0.85);
+            border-left: 4px solid #f1c40f;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            font-size: 14px;
+            color: #fff;
+            line-height: 1.4;
+        }
+        
+        .modal-content.full-size {
+            width: 98.5vw;
+            height: 98vh;
+            max-width: none;
+            max-height: none;
+            padding: 12px 16px 14px 16px;
+            border-radius: 12px;
+            background-color: var(--panel-bg);
+            border: 2px solid var(--accent-color);
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+            color: var(--text-color);
+        }
+        
+        .modal-content.full-size .modal-header {
+            padding-bottom: 7px;
+            margin-bottom: 8px;
+        }
+        
+        .modal-content.full-size .a4-toolbar {
+            padding: 8px 12px;
+            margin-bottom: 8px;
+        }
+        
+        .modal-content.video-size {
+            width: 92%;
+            max-width: 1060px;
+            max-height: 94vh;
+            padding: 20px;
+            background-color: var(--panel-bg);
+            border: 2px solid var(--accent-color);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-color);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .modal-header h2 {
+            margin: 0;
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 35px;
+            cursor: pointer;
+            transition: 0.2s;
+            line-height: 1;
+        }
+        
+        .close-modal:hover {
+            color: var(--accent-color);
+            transform: scale(1.1);
+        }
+        
+        .a4-toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            background: #18181b;
+            padding: 10px 15px;
+            border-radius: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .toolbar-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--accent-color);
+            color: white;
+            padding: 6px 13px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+        
+        .toolbar-btn:hover {
+            background: var(--accent-color);
+        }
+        
+        .toolbar-btn.fosfor-active {
+            box-shadow: 0 0 10px rgba(255, 241, 118, 0.75);
+            border-width: 2px;
+        }
+        
+        .color-dropdown-wrapper {
+            position: relative;
+        }
+        
+        .color-dropdown {
+            display: none;
+            position: absolute;
+            top: 40px;
+            left: 0;
+            background: #18181b;
+            border: 2px solid var(--accent-color);
+            padding: 10px;
+            border-radius: 8px;
+            z-index: 1000;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.8);
+        }
+        
+        .color-dropdown.show {
+            display: grid;
+        }
+        
+        .color-btn {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        
+        .color-btn:hover {
+            transform: scale(1.2);
+        }
+        
+        .fosfor-dropdown {
+            display: none;
+            position: absolute;
+            top: 40px;
+            left: 0;
+            background: #18181b;
+            border: 2px solid var(--accent-color);
+            padding: 11px;
+            border-radius: 8px;
+            z-index: 1000;
+            min-width: 205px;
+            box-shadow: 0 5px 18px rgba(0, 0, 0, 0.85);
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .fosfor-dropdown.show {
+            display: flex;
+        }
+        
+        .fosfor-swatches {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .fosfor-action-btn {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            color: #f1f5f9;
+            border: 1px solid #3f3f46;
+            border-radius: 6px;
+            padding: 6px 8px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        
+        .fosfor-action-btn:hover {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
+            color: white;
+        }
+        
+        .course-dropdown-wrapper,
+        .sticky-dropdown-wrapper {
+            position: relative;
+        }
+        
+        .course-dropdown {
+            display: none;
+            position: absolute;
+            top: 40px;
+            left: 0;
+            background: #18181b;
+            border: 2px solid var(--accent-color);
+            border-radius: 10px;
+            padding: 12px;
+            z-index: 1000;
+            width: 270px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85);
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .course-dropdown.show {
+            display: flex;
+        }
+        
+        .course-add-row {
+            display: flex;
+            gap: 6px;
+        }
+        
+        .course-add-row input {
+            flex: 1;
+            padding: 7px 10px;
+            border-radius: 6px;
+            border: 1px solid #3f3f46;
+            background: #27272a;
+            color: white;
+            font-size: 13px;
+            outline: none;
+        }
+        
+        .course-add-row input:focus {
+            border-color: var(--accent-color);
+        }
+        
+        .course-add-plus-btn {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            width: 34px;
+            height: 34px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        
+        .course-add-plus-btn:hover {
+            opacity: 0.9;
+        }
+        
+        .course-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        
+        .course-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            color: #f1f5f9;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: 0.15s;
+        }
+        
+        .course-item:hover {
+            background: rgba(233, 69, 96, 0.22);
+            border-color: var(--accent-color);
+        }
+        
+        .course-item.active {
+            background: var(--accent-color);
+            color: white;
+        }
+        
+        .course-item-del {
+            background: none;
+            border: none;
+            color: inherit;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0 4px;
+            opacity: 0.85;
+        }
+        
+        .course-item-del:hover {
+            opacity: 1;
+            transform: scale(1.15);
+        }
+        
+        .active-course-badge {
+            font-size: 13px;
+            background: var(--card-bg);
+            color: var(--text-color);
+            border: 1px solid var(--accent-color);
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-weight: 600;
+        }
+        
+        .sticky-dropdown {
+            display: none;
+            position: absolute;
+            top: 40px;
+            left: 0;
+            background: #18181b;
+            border: 2px solid var(--accent-color);
+            border-radius: 8px;
+            padding: 10px;
+            z-index: 1000;
+            width: 190px;
+            box-shadow: 0 5px 18px rgba(0, 0, 0, 0.85);
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .sticky-dropdown.show {
+            display: flex;
+        }
+        
+        .sticky-color-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .a4-scroll-stage {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            background-color: #fcfcfc;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.35);
+            overflow-y: auto;
+            overflow-x: hidden;
+            isolation: isolate;
+        }
+        
+        .a4-scroll-stage .a4-paper {
+            min-height: 100%;
+            height: auto;
+            overflow: visible;
+            border: none;
+            box-shadow: none;
+            border-radius: 0;
+            background: transparent;
+        }
+        
+        .sticky-notes-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            min-height: 100%;
+            pointer-events: none;
+        }
+        
+        .sticky-note {
+            position: absolute;
+            pointer-events: auto;
+            border-radius: 4px 8px 8px 4px;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28), inset 16px 0 12px -12px rgba(0, 0, 0, 0.22);
+            display: flex;
+            flex-direction: column;
+            min-width: 145px;
+            min-height: 115px;
+            border: 1px solid rgba(0, 0, 0, 0.16);
+            box-sizing: border-box;
+            overflow: visible;
+        }
+        
+        .sticky-note::before {
+            content: '';
+            position: absolute;
+            left: -9px;
+            top: 8px;
+            bottom: 8px;
+            width: 26px;
+            pointer-events: none;
+            z-index: 3;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='22' viewBox='0 0 26 22'%3E%3Cdefs%3E%3ClinearGradient id='sw' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f8fafc'/%3E%3Cstop offset='45%25' stop-color='%2394a3b8'/%3E%3Cstop offset='100%25' stop-color='%23334155'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='19' cy='11' r='3.5' fill='rgba(20,24,32,0.72)' stroke='rgba(255,255,255,0.45)' stroke-width='0.8'/%3E%3Cpath d='M2 8.5 C 8 4.5, 15 4.5, 19.5 8.5' fill='none' stroke='rgba(0,0,0,0.28)' stroke-width='2.9' stroke-linecap='round'/%3E%3Cpath d='M2 7.8 C 8 3.8, 15 3.8, 19.5 7.8' fill='none' stroke='url(%23sw)' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M2 14.5 C 8 10.5, 15 10.5, 19.5 14.2' fill='none' stroke='rgba(0,0,0,0.28)' stroke-width='2.9' stroke-linecap='round'/%3E%3Cpath d='M2 13.8 C 8 9.8, 15 9.8, 19.5 13.5' fill='none' stroke='url(%23sw)' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: repeat-y;
+            background-position: left top;
+            background-size: 26px 22px;
+        }
+        
+        .sticky-note-header {
+            height: 26px;
+            background: rgba(0, 0, 0, 0.08);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.09);
+            border-radius: 4px 7px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 6px 0 24px;
+            cursor: move;
+            user-select: none;
+            flex-shrink: 0;
+        }
+        
+        .sticky-note-tools {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .sticky-color-picker {
+            width: 18px;
+            height: 18px;
+            padding: 0;
+            border: 1px solid rgba(0, 0, 0, 0.25);
+            border-radius: 50%;
+            cursor: pointer;
+            background: transparent;
+        }
+        
+        .sticky-del-btn {
+            background: none;
+            border: none;
+            color: inherit;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0 3px;
+            opacity: 0.75;
+        }
+        
+        .sticky-del-btn:hover {
+            opacity: 1;
+            transform: scale(1.15);
+        }
+        
+        .sticky-note-body {
+            flex: 1;
+            width: 100%;
+            border: none;
+            outline: none;
+            resize: none;
+            background-color: transparent;
+            background-image: linear-gradient(90deg, transparent 21px, rgba(233, 69, 96, 0.35) 21px, rgba(233, 69, 96, 0.35) 22px, transparent 22px), repeating-linear-gradient(to bottom, transparent 0px, transparent 22px, rgba(0, 0, 0, 0.09) 22px, rgba(0, 0, 0, 0.09) 23px);
+            background-attachment: local;
+            color: inherit;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            font-size: 14px;
+            line-height: 23px;
+            padding: 4px 10px 10px 28px;
+            box-sizing: border-box;
+        }
+        
+        .sticky-resize-grip {
+            position: absolute;
+            right: 2px;
+            bottom: 2px;
+            width: 14px;
+            height: 14px;
+            cursor: nwse-resize;
+            background: linear-gradient(135deg, transparent 45%, rgba(0, 0, 0, 0.35) 45%, rgba(0, 0, 0, 0.35) 60%, transparent 60%, transparent 75%, rgba(0, 0, 0, 0.35) 75%);
+            border-radius: 0 0 4px 0;
+        }
+        
+        .sticky-resize-e {
+            position: absolute;
+            top: 26px;
+            right: -3px;
+            bottom: 14px;
+            width: 7px;
+            cursor: ew-resize;
+        }
+        
+        .sticky-resize-s {
+            position: absolute;
+            left: 8px;
+            right: 14px;
+            bottom: -3px;
+            height: 7px;
+            cursor: ns-resize;
+        }
+        
+        .a4-paper {
+            background-color: #fcfcfc;
+            color: #222;
+            flex: 1;
+            width: 100%;
+            padding: 36px 40px;
+            box-sizing: border-box;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.35);
+            border-radius: 6px;
+            font-family: 'Georgia', serif;
+            font-size: 18px;
+            line-height: 1.6;
+            overflow-y: auto;
+            outline: none;
+            border: 1px solid #cbd5e1;
+        }
+        
+        .a4-paper::after {
+            content: '';
+            display: block;
+            clear: both;
+        }
+        
+        .a4-paper.highlighter-cursor {
+            cursor: text;
+        }
+        
+        .a4-img-box {
+            float: left;
+            display: block;
+            position: relative;
+            margin: 4px 20px 14px 0;
+            border: 2px dashed rgba(233, 69, 96, 0.35);
+            border-radius: 8px;
+            user-select: none;
+            -webkit-user-select: none;
+            box-sizing: border-box;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            max-width: 100%;
+        }
+        
+        .a4-img-box:hover,
+        .a4-img-box.resizing {
+            border-color: #e94560;
+            box-shadow: 0 4px 16px rgba(233, 69, 96, 0.32);
+        }
+        
+        .a4-img-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            display: block;
+            border-radius: 6px;
+            cursor: zoom-in;
+            -webkit-user-drag: none;
+            user-select: none;
+        }
+        
+        .a4-img-box.resizing img {
+            pointer-events: none;
+        }
+        
+        .a4-img-del {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: rgba(233, 69, 96, 0.94);
+            color: white;
+            border: 2px solid white;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 35;
+            padding: 0;
+            line-height: 1;
+        }
+        
+        .a4-img-box:hover .a4-img-del {
+            display: flex;
+        }
+        
+        .a4-img-size-badge {
+            position: absolute;
+            bottom: 8px;
+            left: 8px;
+            background: rgba(15, 23, 42, 0.88);
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 3px 7px;
+            border-radius: 5px;
+            pointer-events: none;
+            z-index: 40;
+        }
+        
+        .a4-resize-handle {
+            position: absolute;
+            z-index: 25;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        .handle-n {
+            top: -7px;
+            left: 12px;
+            right: 12px;
+            height: 14px;
+            cursor: ns-resize;
+        }
+        
+        .handle-s {
+            bottom: -7px;
+            left: 12px;
+            right: 12px;
+            height: 14px;
+            cursor: ns-resize;
+        }
+        
+        .handle-e {
+            right: -7px;
+            top: 12px;
+            bottom: 12px;
+            width: 14px;
+            cursor: ew-resize;
+        }
+        
+        .handle-w {
+            left: -7px;
+            top: 12px;
+            bottom: 12px;
+            width: 14px;
+            cursor: ew-resize;
+        }
+        
+        .handle-n::after,
+        .handle-s::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 34px;
+            height: 7px;
+            background: #e94560;
+            border: 1.5px solid #ffffff;
+            border-radius: 4px;
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+        
+        .handle-e::after,
+        .handle-w::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 7px;
+            height: 34px;
+            background: #e94560;
+            border: 1.5px solid #ffffff;
+            border-radius: 4px;
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+        
+        .a4-img-box:hover .handle-n::after,
+        .a4-img-box:hover .handle-s::after,
+        .a4-img-box:hover .handle-e::after,
+        .a4-img-box:hover .handle-w::after,
+        .a4-img-box.resizing .handle-n::after,
+        .a4-img-box.resizing .handle-s::after,
+        .a4-img-box.resizing .handle-e::after,
+        .a4-img-box.resizing .handle-w::after {
+            opacity: 1;
+        }
+        
+        .handle-nw,
+        .handle-ne,
+        .handle-sw,
+        .handle-se {
+            width: 14px;
+            height: 14px;
+            background: #e94560;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 0.15s;
+            z-index: 30;
+        }
+        
+        .a4-img-box:hover .handle-nw,
+        .a4-img-box:hover .handle-ne,
+        .a4-img-box:hover .handle-sw,
+        .a4-img-box:hover .handle-se,
+        .a4-img-box.resizing .handle-nw,
+        .a4-img-box.resizing .handle-ne,
+        .a4-img-box.resizing .handle-sw,
+        .a4-img-box.resizing .handle-se {
+            opacity: 1;
+        }
+        
+        .handle-nw {
+            top: -7px;
+            left: -7px;
+            cursor: nwse-resize;
+        }
+        
+        .handle-ne {
+            top: -7px;
+            right: -7px;
+            cursor: nesw-resize;
+        }
+        
+        .handle-sw {
+            bottom: -7px;
+            left: -7px;
+            cursor: nesw-resize;
+        }
+        
+        .handle-se {
+            bottom: -7px;
+            right: -7px;
+            cursor: nwse-resize;
+        }
+        
+        .image-lightbox-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(10, 12, 20, 0.94);
+            z-index: 5000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(8px);
+        }
+        
+        .image-lightbox-overlay img {
+            max-width: 92vw;
+            max-height: 88vh;
+            object-fit: contain;
+            border-radius: 12px;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .lightbox-close-btn {
+            position: fixed;
+            top: 20px;
+            right: 28px;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: #e94560;
+            color: white;
+            border: 2px solid white;
+            font-size: 26px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+            transition: transform 0.2s;
+            z-index: 5010;
+        }
+        
+        .lightbox-close-btn:hover {
+            transform: scale(1.12);
+        }
+        
+        .agenda-top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            background: linear-gradient(135deg, rgba(233, 69, 96, 0.22), rgba(84, 160, 255, 0.22));
+            border: 1px solid var(--border-color);
+            padding: 12px 18px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+        }
+        
+        .agenda-quote {
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--text-color);
+        }
+        
+        .agenda-progress-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .agenda-progress-bar {
+            width: 170px;
+            height: 12px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+        
+        .agenda-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ff6b6b, #feca57, #1dd1a1);
+            transition: width 0.35s ease;
+        }
+        
+        .agenda-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+            gap: 14px;
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        
+        .agenda-day-card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            border-top: 6px solid var(--day-color);
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            min-height: 220px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+        }
+        
+        .agenda-day-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px dashed var(--border-color);
+        }
+        
+        .agenda-day-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--day-color);
+        }
+        
+        .agenda-day-badge {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 12px;
+            background: var(--day-color);
+            color: #111;
+            font-weight: bold;
+        }
+        
+        .agenda-add-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        
+        .agenda-add-row input {
+            flex: 1;
+            padding: 7px 9px;
+            border-radius: 7px;
+            border: 1px solid var(--border-color);
+            background: var(--panel-bg);
+            color: var(--text-color);
+            font-size: 13px;
+        }
+        
+        .agenda-add-row button {
+            background: var(--day-color);
+            color: #111;
+            border: none;
+            border-radius: 7px;
+            padding: 0 12px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        
+        .agenda-task-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        
+        .agenda-task-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 10px;
+            border-radius: 8px;
+            background: rgba(128, 128, 128, 0.12);
+            border-left: 4px solid var(--day-color);
+            font-size: 13px;
+            color: var(--text-color);
+        }
+        
+        .agenda-task-item.done span {
+            text-decoration: line-through;
+            opacity: 0.55;
+        }
+        
+        .calendar-layout {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 18px;
+            overflow-y: auto;
+            padding-top: 6px;
+        }
+        
+        @media (max-width: 820px) {
+            .calendar-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .cal-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+        }
+        
+        .cal-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .cal-nav h3 {
+            margin: 0;
+            color: var(--accent-color);
+            font-size: 18px;
+        }
+        
+        .cal-nav-btns {
+            display: flex;
+            gap: 6px;
+        }
+        
+        .cal-weekdays,
+        .cal-days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            text-align: center;
+        }
+        
+        .cal-weekdays div {
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--accent-color);
+            padding-bottom: 6px;
+        }
+        
+        .cal-day-cell {
+            aspect-ratio: 1 / 0.88;
+            border-radius: 9px;
+            border: 1px solid var(--border-color);
+            background: rgba(128, 128, 128, 0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            font-weight: 600;
+            font-size: 14px;
+            transition: 0.15s;
+        }
+        
+        .cal-day-cell:hover {
+            border-color: var(--accent-color);
+            transform: scale(1.04);
+        }
+        
+        .cal-day-cell.empty {
+            background: transparent;
+            border-color: transparent;
+            cursor: default;
+        }
+        
+        .cal-day-cell.empty:hover {
+            transform: none;
+        }
+        
+        .cal-day-cell.today {
+            border: 2px solid #2ecc71;
+            box-shadow: inset 0 0 8px rgba(46, 204, 113, 0.35);
+        }
+        
+        .cal-day-cell.selected {
+            background: var(--accent-color);
+            color: white;
+            border-color: white;
+        }
+        
+        .cal-dots {
+            display: flex;
+            gap: 3px;
+            margin-top: 3px;
+        }
+        
+        .cal-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+        
+        .cal-event-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 230px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        
+        .cal-event-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(128, 128, 128, 0.12);
+            font-size: 13px;
+        }
+        
+        .cal-toast-container {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            z-index: 1600;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 320px;
+        }
+        
+        .cal-toast-card {
+            background: var(--panel-bg);
+            border: 2px solid var(--accent-color);
+            border-left: 6px solid #f1c40f;
+            border-radius: 12px;
+            padding: 10px 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            color: var(--text-color);
+            cursor: pointer;
+            position: relative;
+            animation: slideInRight 0.35s ease;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                transform: translateX(40px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .cal-toast-close {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .cal-toast-close:hover {
+            color: var(--accent-color);
+        }
+        
+        #kamera {
+            width: 100%;
+            height: 55vh;
+            background: black;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 2px solid var(--border-color);
+            transform: scaleX(-1);
+            object-fit: cover;
+        }
+        
+        .video-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+        
+        .video-controls button {
+            padding: 15px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .memory-gallery {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            overflow-y: auto;
+            max-height: 65vh;
+            padding: 10px;
+        }
+        
+        .memory-card {
+            background: #18181b;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            width: 280px;
+            border: 1px solid var(--accent-color);
+            position: relative;
+            color: white;
+        }
+        
+        .memory-card video,
+        .memory-card video:fullscreen,
+        .memory-card video:-webkit-full-screen {
+            width: 100%;
+            border-radius: 5px;
+            margin-bottom: 8px;
+            transform: none !important;
+        }
+        
+        .three-dots-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .card-menu-dropdown {
+            display: none;
+            position: absolute;
+            top: 50px;
+            right: 15px;
+            background: var(--panel-bg);
+            border: 1px solid var(--accent-color);
+            border-radius: 8px;
+            z-index: 20;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+        
+        .card-menu-dropdown.show {
+            display: block;
+        }
+        
+        .card-menu-item {
+            padding: 8px 15px;
+            color: var(--text-color);
+            font-size: 13px;
+            cursor: pointer;
+            text-align: left;
+        }
+        
+        .card-menu-item:hover {
+            background: var(--accent-color);
+            color: white;
+        }
+        
+        .locked-card-overlay {
+            background: rgba(0, 0, 0, 0.85);
+            padding: 20px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 180px;
+            color: white;
+        }
+        
+        .countdown-timer-box {
+            font-size: 13px;
+            font-weight: bold;
+            color: #f1c40f;
+            margin-top: 10px;
+            background: #1a1a2e;
+            padding: 8px 12px;
+            border-radius: 5px;
+            border: 1px solid #f39c12;
+            width: 90%;
+            word-break: break-word;
+        }
+        
+        .stats-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 220px;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            margin-top: 15px;
+        }
+        
+        .chart-bar-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            justify-content: flex-end;
+            width: 40px;
+        }
+        
+        .chart-bar {
+            width: 100%;
+            background: var(--accent-color);
+            border-radius: 5px 5px 0 0;
+            transition: height 0.5s ease;
+            min-height: 5px;
+        }
+        
+        .chart-label {
+            margin-top: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--text-color);
+        }
+        
+        .chart-val {
+            font-size: 11px;
+            margin-bottom: 5px;
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="image-lightbox-overlay" id="imageLightboxModal" onclick="if(event.target === this) closeImageLightbox()">
+        <button class="lightbox-close-btn" onclick="closeImageLightbox()" title="Küçült ve Kapat">×</button>
+        <img id="lightboxImgElement" src="" alt="Tam Ekran Görsel">
+    </div>
+
+    <div class="cal-toast-container" id="calendarToastContainer"></div>
+
+    <div class="cat-alarm-overlay" id="catAlarmOverlay">
+        <div class="cat-alarm-content">
+            <h1 style="color: var(--accent-color); margin: 0; font-size: 26px;">🚨 UYAN! / TELEFONU BIRAK! 🚨</h1>
+            <p style="color: white; font-size: 16px; margin-top: 10px;" id="alarmReasonText">Odaklanma Seansında Dikkat Dağınıklığı Tespiti!</p>
+            <img src="https://media.giphy.com/media/GeimqsH0TLDt4tScGw/giphy.gif" alt="Oynayan Kedi" class="cat-gif">
+            <button class="pomo-btn btn-start" onclick="stopCatAlarm()" style="font-size: 18px; padding: 12px 30px;">Uyanığım / Telefonu Bıraktım!</button>
+        </div>
+    </div>
+
+    <div class="biometric-modal" id="biometricModal">
+        <div class="fingerprint-icon">🖐️</div>
+        <h2 id="biometricStatusTitle" style="color: white; font-weight: normal; letter-spacing: 2px;">KİMLİK DOĞRULANIYOR...</h2>
+    </div>
+
+    <div class="modal" id="loginModal">
+        <div class="modal-content login-size" style="width:450px;">
+            <button class="close-modal" style="position: absolute; top: 5px; right: 15px;" onclick="closeLoginModal()">×</button>
+
+            <div id="registerView" style="display: none; flex-direction: column;">
+                <h2 style="color: var(--accent-color); text-align: center; margin-top: 0;">🔐 Kasa Kaydı Oluştur</h2>
+                <p style="color: var(--text-color); text-align: center; font-size: 13px; margin-bottom: 14px;">
+                    Şifrenizi unuttuğunuzda karşınıza çıkacak özel güvenlik sorusunu belirleyin.
+                </p>
+                <input type="text" id="regUsername" class="auth-input" placeholder="Kullanıcı Adı">
+                <div class="password-wrapper">
+                    <input type="password" id="regPassword" placeholder="Yeni Parola (Şifre)">
+                    <span class="eye-icon" onclick="togglePasswordVisibility('regPassword')">👁️</span>
+                </div>
+                <label style="font-size: 13px; color: #f39c12; font-weight: bold; margin-bottom: 6px;">🛡️ Güvenlik Sorusu (Özel Yazabilir veya Seçebilirsiniz):</label>
+                <select id="regQuestionPreset" class="auth-input" onchange="applyQuestionPreset('regQuestionPreset', 'regSecurityQuestion')">
+                    <option value="custom">✏️ Kendi Özel Sorumu Yazacağım...</option>
+                    <option value="İlk evcil hayvanınızın adı nedir?">İlk evcil hayvanınızın adı nedir?</option>
+                    <option value="En sevdiğiniz hocanızın adı nedir?">En sevdiğiniz hocanızın adı nedir?</option>
+                    <option value="Doğduğunuz şehir neresidir?">Doğduğunuz şehir neresidir?</option>
+                    <option value="En sevdiğiniz yemek nedir?">En sevdiğiniz yemek nedir?</option>
+                </select>
+                <input type="text" id="regSecurityQuestion" class="auth-input" placeholder="Özel güvenlik sorunuzu buraya yazın...">
+                <input type="text" id="regSecurityAnswer" class="auth-input" placeholder="Güvenlik Sorusu Cevabınız">
+                <button class="pomo-btn btn-start" style="width: 100%;" onclick="submitRegister()">Kasayı Oluştur ve Giriş Yap</button>
+            </div>
+
+            <div id="loginView" style="display: none; flex-direction: column;">
+                <h2 style="color: var(--accent-color); text-align: center; margin-top: 0;">🔒 Kasa Girişi</h2>
+                <p style="color: var(--text-color); text-align: center; font-size: 14px; margin-bottom: 20px;">
+                    Kilitli araçlara erişmek için giriş yapın.
+                </p>
+                <input type="text" id="usernameInput" class="auth-input" placeholder="Kullanıcı Adı">
+                <div class="password-wrapper">
+                    <input type="password" id="passwordInput" placeholder="Parola (Şifre)" onkeypress="if(event.key === 'Enter') submitLogin()">
+                    <span class="eye-icon" onclick="togglePasswordVisibility('passwordInput')">👁️</span>
+                </div>
+                <button class="pomo-btn btn-start" style="width: 100%;" onclick="submitLogin()">Giriş Yap</button>
+                <button class="link-btn" onclick="openForgotPasswordView()">🔑 Şifremi Unuttum?</button>
+            </div>
+
+            <div id="forgotView" style="display: none; flex-direction: column;">
+                <h2 style="color: var(--accent-color); text-align: center; margin-top: 0;">🔑 Şifre Sıfırlama</h2>
+
+                <div id="securityQuestionBox" style="display: none; flex-direction: column;">
+                    <p style="color: var(--text-color); font-size: 13px; margin: 0 0 8px 0;">
+                        Belirlediğiniz güvenlik sorusunu yanıtlayarak şifrenizi yenileyin:
+                    </p>
+                    <div class="security-question-box">
+                        <strong>Güvenlik Sorunuz:</strong><br>
+                        <span id="displaySecurityQuestion" style="color: #f1c40f; font-size: 15px; font-weight: bold;"></span>
+                    </div>
+                    <input type="text" id="forgotSecurityAnswer" class="auth-input" placeholder="Güvenlik Sorusu Cevabınız">
+                </div>
+
+                <div id="legacyRecoveryBox" style="display: none; flex-direction: column;">
+                    <div class="security-question-box">
+                        <strong>ℹ️ Biyometrik Acil Kurtarma:</strong> Hesabınız için henüz özel güvenlik sorusu tanımlanmamış. Aşağıdan <strong>kendi özel güvenlik sorunuzu</strong> oluşturun; bundan sonraki her şifre unutmada bu soru karşınıza çıkacaktır.
+                    </div>
+                    <label style="font-size: 13px; color: #f39c12; font-weight: bold; margin-bottom: 6px;">🛡️ Özel Güvenlik Sorunuzu Belirleyin:</label>
+                    <select id="legacyQuestionPreset" class="auth-input" onchange="applyQuestionPreset('legacyQuestionPreset', 'legacyNewQuestion')">
+                        <option value="custom">✏️ Kendi Özel Sorumu Yazacağım...</option>
+                        <option value="İlk evcil hayvanınızın adı nedir?">İlk evcil hayvanınızın adı nedir?</option>
+                        <option value="En sevdiğiniz hocanızın adı nedir?">En sevdiğiniz hocanızın adı nedir?</option>
+                        <option value="Doğduğunuz şehir neresidir?">Doğduğunuz şehir neresidir?</option>
+                        <option value="En sevdiğiniz yemek nedir?">En sevdiğiniz yemek nedir?</option>
+                    </select>
+                    <input type="text" id="legacyNewQuestion" class="auth-input" placeholder="Özel güvenlik sorunuzu buraya yazın...">
+                    <input type="text" id="legacyNewAnswer" class="auth-input" placeholder="Güvenlik Sorusu Cevabınız">
+                </div>
+
+                <div class="password-wrapper">
+                    <input type="password" id="newResetPassword" placeholder="Yeni Parolanız">
+                    <span class="eye-icon" onclick="togglePasswordVisibility('newResetPassword')">👁️</span>
+                </div>
+                <div class="password-wrapper">
+                    <input type="password" id="newResetPasswordConfirm" placeholder="Yeni Parolanız (Tekrar)">
+                    <span class="eye-icon" onclick="togglePasswordVisibility('newResetPasswordConfirm')">👁️</span>
+                </div>
+
+                <button class="pomo-btn btn-start" style="width: 100%;" onclick="submitPasswordReset()">🖐️ Doğrula ve Şifreyi Güncelle</button>
+                <button class="link-btn" onclick="showLoginModal()">← Giriş Ekranına Dön</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-sifredegistir">
+        <div class="modal-content login-size" style="width: 450px;">
+            <div class="modal-header">
+                <h2>🔑 Şifre & Güvenlik Değiştir</h2>
+                <button class="close-modal" onclick="closeModal('modal-sifredegistir')">×</button>
+            </div>
+            <p style="color: var(--text-color); font-size: 13px; margin: 0 0 12px 0;">
+                Mevcut parolanızı doğrulayarak şifrenizi ve özel güvenlik sorunuzu güncelleyebilirsiniz.
+            </p>
+            <div class="password-wrapper">
+                <input type="password" id="currentPassInput" placeholder="Mevcut Parolanız">
+                <span class="eye-icon" onclick="togglePasswordVisibility('currentPassInput')">👁️</span>
+            </div>
+            <div class="password-wrapper">
+                <input type="password" id="updatedPassInput" placeholder="Yeni Parola">
+                <span class="eye-icon" onclick="togglePasswordVisibility('updatedPassInput')">👁️</span>
+            </div>
+            <label style="font-size: 13px; color: #f39c12; font-weight: bold; margin-bottom: 6px;">🛡️ Özel Güvenlik Sorunuz (Düzenleyebilirsiniz):</label>
+            <select id="updateQuestionPreset" class="auth-input" onchange="applyQuestionPreset('updateQuestionPreset', 'updateSecurityQuestion')">
+                <option value="custom">✏️ Kendi Özel Sorumu Yazacağım...</option>
+                <option value="İlk evcil hayvanınızın adı nedir?">İlk evcil hayvanınızın adı nedir?</option>
+                <option value="En sevdiğiniz hocanızın adı nedir?">En sevdiğiniz hocanızın adı nedir?</option>
+                <option value="Doğduğunuz şehir neresidir?">Doğduğunuz şehir neresidir?</option>
+                <option value="En sevdiğiniz yemek nedir?">En sevdiğiniz yemek nedir?</option>
+            </select>
+            <input type="text" id="updateSecurityQuestion" class="auth-input" placeholder="Özel güvenlik sorunuzu yazın...">
+            <input type="text" id="updateSecurityAnswer" class="auth-input" placeholder="Güvenlik Sorusu Cevabı (Değiştirmek için yazın)">
+            <button class="pomo-btn btn-start" style="width: 100%;" onclick="submitChangePassword()">Değişiklikleri Kaydet</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-temalar">
+        <div class="modal-content login-size">
+            <div class="modal-header">
+                <h2>🎨 Arka Plan ve Ekran Temaları</h2><button class="close-modal" onclick="closeModal('modal-temalar')">×</button></div>
+            <p style="color: var(--text-color); text-align: center; margin: 0; font-size: 13px;">Yumuşak koyu tema, yumuşak aydınlık tema seç veya kendi özel resmini yükle:</p>
+
+            <input type="file" id="customThemeInput" accept="image/*" style="display:none;" onchange="uploadCustomTheme(event)">
+
+            <div class="theme-grid">
+                <div class="theme-thumb-card" onclick="applySolidTheme('dark')">
+                    <div class="theme-solid-preview" style="background: #16181d; color: #e6eaf0;">🌙</div>
+                    <div class="theme-label">Koyu Tema</div>
+                </div>
+
+                <div class="theme-thumb-card" onclick="applySolidTheme('light')">
+                    <div class="theme-solid-preview" style="background: #eceff4; color: #1e2430;">☀️</div>
+                    <div class="theme-label">Aydınlık Tema</div>
+                </div>
+
+                <div class="theme-thumb-card add-custom-card" onclick="document.getElementById('customThemeInput').click();">
+                    <span style="font-size: 28px;">📷</span>
+                    <span style="font-size: 12px; margin-top: 4px;">Özel Resim Yükle</span>
+                </div>
+            </div>
+
+            <div id="customThemesSection" style="margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 10px;">
+                <p style="color: var(--accent-color); margin: 0 0 8px 0; font-size: 13px; font-weight: bold;">🖼️ Özel Yüklediğin Arka Plan Resimleri:</p>
+                <div class="theme-grid" id="customThemesContainer" style="max-height: 220px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-ajanda">
+        <div class="modal-content full-size">
+            <div class="modal-header">
+                <h2>📔 Haftalık Motivasyon Ajandam</h2>
+                <button class="close-modal" onclick="closeModal('modal-ajanda')">×</button>
+            </div>
+
+            <div class="agenda-top-bar">
+                <div class="agenda-quote" id="agendaMotivationQuote">✨ "Bugün attığın her küçük adım, yarının büyük başarısıdır. Haydi başla!"</div>
+                <div class="agenda-progress-wrap">
+                    <span style="font-size: 13px; font-weight: bold;" id="agendaProgressText">Haftalık İlerleme: %0</span>
+                    <div class="agenda-progress-bar">
+                        <div class="agenda-progress-fill" id="agendaProgressFill"></div>
+                    </div>
+                    <button class="toolbar-btn" style="background: var(--accent-color); font-size: 12px;" onclick="clearCompletedAgenda()">🧹 Tamamlananları Temizle</button>
+                </div>
+            </div>
+
+            <div class="agenda-grid" id="agendaDaysGrid"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-takvim">
+        <div class="modal-content video-size">
+            <div class="modal-header">
+                <h2>📅 Takvim & Önemli Tarihler</h2>
+                <button class="close-modal" onclick="closeModal('modal-takvim')">×</button>
+            </div>
+
+            <div class="calendar-layout">
+                <div class="cal-box">
+                    <div class="cal-nav">
+                        <h3 id="calMonthYearTitle">Kasım 2026</h3>
+                        <div class="cal-nav-btns">
+                            <button class="toolbar-btn" style="background: #18181b;" onclick="changeCalMonth(-1)">◀</button>
+                            <button class="toolbar-btn" style="background: var(--accent-color);" onclick="goCalToday()">Bugün</button>
+                            <button class="toolbar-btn" style="background: #18181b;" onclick="changeCalMonth(1)">▶</button>
+                        </div>
+                    </div>
+                    <div class="cal-weekdays">
+                        <div>Pzt</div>
+                        <div>Sal</div>
+                        <div>Çar</div>
+                        <div>Per</div>
+                        <div>Cum</div>
+                        <div>Cmt</div>
+                        <div>Paz</div>
+                    </div>
+                    <div class="cal-days-grid" id="calDaysGrid"></div>
+                </div>
+
+                <div class="cal-box" style="display: flex; flex-direction: column;">
+                    <h3 style="margin: 0 0 8px 0; color: var(--accent-color); font-size: 16px;" id="selectedDateLabel">📌 Seçili Tarih: Bugün</h3>
+                    <input type="text" id="calEventTitleInput" class="auth-input" placeholder="Önemli tarih / sınav / etkinlik notu yaz..." onkeypress="if(event.key === 'Enter') addCalendarEvent()">
+                    <select id="calEventColorInput" class="auth-input">
+                        <option value="#e94560">🔴 Sınav / Sunum / Kritik Tarih</option>
+                        <option value="#f39c12">🟡 Proje / Ödev Teslimi</option>
+                        <option value="#2ecc71">🟢 Doğum Günü / Özel Gün</option>
+                        <option value="#3498db">🔵 Genel Hatırlatma</option>
+                    </select>
+                    <button class="pomo-btn btn-start" style="width: 100%; font-size: 14px;" onclick="addCalendarEvent()">📌 Önemli Tarihi Kaydet</button>
+
+                    <div style="margin-top: 12px; font-size: 13px; font-weight: bold; color: var(--accent-color);">Seçili Günün Notları & Yaklaşanlar:</div>
+                    <div class="cal-event-list" id="calEventList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-istatistik">
+        <div class="modal-content login-size">
+            <div class="modal-header">
+                <h2>📊 Haftalık Odak İstatistikleri</h2><button class="close-modal" onclick="closeModal('modal-istatistik')">×</button></div>
+            <p style="color: var(--text-color); margin: 0; font-size: 14px; text-align: center;">Bu hafta tamamladığın Pomodoro çalışma sürelerin:</p>
+
+            <div class="stats-chart" id="statsChartContainer"></div>
+            <div style="text-align: center; margin-top: 15px; font-weight: bold; color: var(--accent-color);" id="totalWeeklyStatsText">
+                Toplam Bu Hafta: 0 Saat 0 Dakika Odaklandın!
+            </div>
+        </div>
+    </div>
+
+    <div class="top-controls">
+        <button class="icon-btn" onclick="openDirectModal('modal-notdefteri')">📝 Hızlı Not Defteri</button>
+        <div style="position: relative;">
+            <button class="icon-btn" onclick="toggleMenu()" id="hamburgerBtn">☰ Menü</button>
+            <div class="dropdown-menu" id="myDropdown">
+                <div class="menu-item" onclick="attemptAccess('modal-gunluk')">🔒 Günlük (Şifreli)</div>
+                <div class="menu-item" onclick="openDirectModal('modal-dersnotlari')">📚 Ders Notları</div>
+                <div class="menu-item" onclick="attemptAccess('modal-videoani')">🎥 Video Anı (Şifreli)</div>
+                <div class="menu-item" onclick="openAgendaModal()">📔 Haftalık Ajanda</div>
+                <div class="menu-item" onclick="openCalendarModal()">📅 Takvim</div>
+                <div class="menu-item" onclick="openThemeModal()">🎨 Temalar</div>
+                <div class="menu-item" onclick="openStatsModal()">📊 İstatistikler</div>
+                <div class="menu-item" onclick="openChangePasswordModal()">🔑 Şifre Değiştir</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-app">
+        <div class="middle-section">
+
+            <div class="ai-camera-container">
+                <div class="ai-camera-header">👁️ Uyku / Telefon Takibi</div>
+                <video id="aiKameraFeed" autoplay muted playsinline></video>
+                <div class="ai-status-badge" id="aiStatusBadge">Sayaç bekleniyor</div>
+            </div>
+
+            <div class="timer-container">
+                <div class="timer-display" id="timerDisplay">25:00</div>
+                <div class="bottom-controls">
+                    <div style="font-size: 18px; font-weight: 600;">
+                        Süre: <input type="number" id="userMinutes" class="time-input" value="25" min="1" max="100"> Dk.
+                    </div>
+                    <div class="pomodoro-btn-group">
+                        <button class="pomo-btn btn-start" onclick="startPomodoro()">▶ Başlat</button>
+                        <button class="pomo-btn btn-pause" onclick="pausePomodoro()">⏸ Durdur</button>
+                        <button class="pomo-btn btn-reset" onclick="resetPomodoro()">🔄 Sıfırla</button>
+                    </div>
+                    <div class="status-text" id="statusMessage"></div>
+                </div>
+            </div>
+
+            <div class="todo-container">
+                <h3 class="todo-header">📋 Yapılacaklar</h3>
+                <div class="todo-input-group">
+                    <input type="text" id="todoInput" placeholder="Görev ekle..." onkeypress="if(event.key === 'Enter') addTodo()">
+                    <button onclick="addTodo()">Ekle</button>
+                </div>
+                <ul class="todo-list" id="todoList"></ul>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal" id="modal-notdefteri">
+        <div class="modal-content full-size">
+            <div class="modal-header">
+                <h2>📝 Not Defteri</h2><button class="close-modal" onclick="closeModal('modal-notdefteri')">×</button></div>
+            <div class="a4-toolbar">
+                <div class="color-dropdown-wrapper">
+                    <button class="toolbar-btn" onmousedown="event.preventDefault()" onclick="toggleColorDropdown('colorDrop1')">🖊️ Renk</button>
+                    <div class="color-dropdown" id="colorDrop1">
+                        <button class="color-btn" style="background: black;" onmousedown="event.preventDefault()" onclick="setColor('black')"></button>
+                        <button class="color-btn" style="background: #e74c3c;" onmousedown="event.preventDefault()" onclick="setColor('#e74c3c')"></button>
+                        <button class="color-btn" style="background: #3498db;" onmousedown="event.preventDefault()" onclick="setColor('#3498db')"></button>
+                        <button class="color-btn" style="background: #2ecc71;" onmousedown="event.preventDefault()" onclick="setColor('#2ecc71')"></button>
+                        <button class="color-btn" style="background: #9b59b6;" onmousedown="event.preventDefault()" onclick="setColor('#9b59b6')"></button>
+                        <button class="color-btn" style="background: #e67e22;" onmousedown="event.preventDefault()" onclick="setColor('#e67e22')"></button>
+                        <button class="color-btn" style="background: #e91e63;" onmousedown="event.preventDefault()" onclick="setColor('#e91e63')"></button>
+                        <input type="color" onchange="setColor(this.value)" title="Özel Renk Seç" style="width:25px; height:25px; border:none; border-radius:50%; cursor:pointer;">
+                    </div>
+                </div>
+                <div class="color-dropdown-wrapper">
+                    <button class="toolbar-btn fosfor-trigger-btn" id="fosforBtn1" onmousedown="event.preventDefault()" onclick="toggleFosforDropdown('fosforDrop1', event)">🖍️ Fosfor</button>
+                    <div class="fosfor-dropdown" id="fosforDrop1" onclick="event.stopPropagation()">
+                        <div style="font-size: 11px; color: #cbd5e1;">Renk seç, kelimelerin üstünden düz çiz:</div>
+                        <div class="fosfor-swatches">
+                            <button type="button" class="color-btn" style="background: #fff176;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#fff176', 'textNotDefteri')"></button>
+                            <button type="button" class="color-btn" style="background: #b9f6ca;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#b9f6ca', 'textNotDefteri')"></button>
+                            <button type="button" class="color-btn" style="background: #ff80ab;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#ff80ab', 'textNotDefteri')"></button>
+                            <button type="button" class="color-btn" style="background: #80d8ff;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#80d8ff', 'textNotDefteri')"></button>
+                            <button type="button" class="color-btn" style="background: #ffd180;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#ffd180', 'textNotDefteri')"></button>
+                            <button type="button" class="color-btn" style="background: #ea80fc;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#ea80fc', 'textNotDefteri')"></button>
+                            <button type="button" class="color-btn" style="background: #a7ffeb;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#a7ffeb', 'textNotDefteri')"></button>
+                            <input type="color" value="#fff176" onchange="selectFosforColor(this.value, 'textNotDefteri')" title="Özel Fosfor Rengi" style="width:25px; height:25px; border:none; border-radius:50%; cursor:pointer;">
+                        </div>
+                        <button type="button" class="fosfor-action-btn" onmousedown="event.preventDefault()" onclick="selectFosforColor('transparent', 'textNotDefteri')">🚫 Fosforu Kaldır</button>
+                        <button type="button" class="fosfor-action-btn" onmousedown="event.preventDefault()" onclick="disableHighlighterMode()">⏹ Fosfor Kalemini Bırak</button>
+                    </div>
+                </div>
+                <button class="toolbar-btn" onmousedown="event.preventDefault()" onclick="changeFontSize(1)">A +</button>
+                <button class="toolbar-btn" onmousedown="event.preventDefault()" onclick="changeFontSize(-1)">A -</button>
+                <label class="toolbar-btn">🖼️ Resim Ekle <input type="file" accept="image/*" style="display:none;" onchange="insertImageA4(event, 'textNotDefteri')"></label>
+                <span style="font-size: 12px; color: #ddd; margin-left: auto;">💡 Fotoğrafın kenarlarından boyutlandır, üzerine tıklayıp tam ekran yap!</span>
+            </div>
+            <div class="a4-paper" id="textNotDefteri" contenteditable="true" oninput="saveA4('textNotDefteri')"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-gunluk">
+        <div class="modal-content full-size">
+            <div class="modal-header">
+                <h2>🔒 Günlüğüm</h2><button class="close-modal" onclick="closeModal('modal-gunluk')">×</button></div>
+            <div class="a4-toolbar">
+                <div class="color-dropdown-wrapper">
+                    <button class="toolbar-btn" onmousedown="event.preventDefault()" onclick="toggleColorDropdown('colorDrop2')">🖊️ Renk</button>
+                    <div class="color-dropdown" id="colorDrop2">
+                        <button class="color-btn" style="background: black;" onmousedown="event.preventDefault()" onclick="setColor('black')"></button>
+                        <button class="color-btn" style="background: #e74c3c;" onmousedown="event.preventDefault()" onclick="setColor('#e74c3c')"></button>
+                        <button class="color-btn" style="background: #3498db;" onmousedown="event.preventDefault()" onclick="setColor('#3498db')"></button>
+                        <button class="color-btn" style="background: #9b59b6;" onmousedown="event.preventDefault()" onclick="setColor('#9b59b6')"></button>
+                        <input type="color" onchange="setColor(this.value)" style="width:25px; height:25px; border:none; border-radius:50%; cursor:pointer;">
+                    </div>
+                </div>
+                <div class="color-dropdown-wrapper">
+                    <button class="toolbar-btn fosfor-trigger-btn" id="fosforBtn2" onmousedown="event.preventDefault()" onclick="toggleFosforDropdown('fosforDrop2', event)">🖍️ Fosfor</button>
+                    <div class="fosfor-dropdown" id="fosforDrop2" onclick="event.stopPropagation()">
+                        <div style="font-size: 11px; color: #cbd5e1;">Renk seç, kelimelerin üstünden düz çiz:</div>
+                        <div class="fosfor-swatches">
+                            <button type="button" class="color-btn" style="background: #fff176;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#fff176', 'textGunluk')"></button>
+                            <button type="button" class="color-btn" style="background: #b9f6ca;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#b9f6ca', 'textGunluk')"></button>
+                            <button type="button" class="color-btn" style="background: #ff80ab;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#ff80ab', 'textGunluk')"></button>
+                            <button type="button" class="color-btn" style="background: #80d8ff;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#80d8ff', 'textGunluk')"></button>
+                            <button type="button" class="color-btn" style="background: #ffd180;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#ffd180', 'textGunluk')"></button>
+                            <button type="button" class="color-btn" style="background: #ea80fc;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#ea80fc', 'textGunluk')"></button>
+                            <button type="button" class="color-btn" style="background: #a7ffeb;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#a7ffeb', 'textGunluk')"></button>
+                            <input type="color" value="#fff176" onchange="selectFosforColor(this.value, 'textGunluk')" title="Özel Fosfor Rengi" style="width:25px; height:25px; border:none; border-radius:50%; cursor:pointer;">
+                        </div>
+                        <button type="button" class="fosfor-action-btn" onmousedown="event.preventDefault()" onclick="selectFosforColor('transparent', 'textGunluk')">🚫 Fosforu Kaldır</button>
+                        <button type="button" class="fosfor-action-btn" onmousedown="event.preventDefault()" onclick="disableHighlighterMode()">⏹ Fosfor Kalemini Bırak</button>
+                    </div>
+                </div>
+                <button class="toolbar-btn" onmousedown="event.preventDefault()" onclick="changeFontSize(1)">A +</button>
+                <button class="toolbar-btn" onmousedown="event.preventDefault()" onclick="changeFontSize(-1)">A -</button>
+                <label class="toolbar-btn">🖼️ Resim Ekle <input type="file" accept="image/*" style="display:none;" onchange="insertImageA4(event, 'textGunluk')"></label>
+                <span style="font-size: 12px; color: #ddd; margin-left: auto;">💡 Fotoğrafın kenarlarından boyutlandır, üzerine tıklayıp tam ekran yap!</span>
+            </div>
+            <div class="a4-paper" id="textGunluk" contenteditable="true" oninput="saveA4('textGunluk')"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-dersnotlari">
+        <div class="modal-content full-size">
+            <div class="modal-header">
+                <h2>📚 Ders Notları <span class="active-course-badge" id="activeCourseBadge"></span></h2>
+                <button class="close-modal" onclick="closeModal('modal-dersnotlari')">×</button>
+            </div>
+            <div class="a4-toolbar">
+                <div class="course-dropdown-wrapper">
+                    <button class="toolbar-btn" id="derslerBtn" onclick="toggleCourseDropdown(event)">📚 Dersler ▾</button>
+                    <div class="course-dropdown" id="courseDropdown" onclick="event.stopPropagation()">
+                        <div class="course-add-row">
+                            <input type="text" id="newCourseInput" placeholder="Yeni ders adı yaz..." onkeypress="if(event.key === 'Enter') addNewCourse()">
+                            <button type="button" class="course-add-plus-btn" onclick="addNewCourse()" title="Ders Ekle">+</button>
+                        </div>
+                        <div class="course-list" id="courseListContainer"></div>
+                    </div>
+                </div>
+                <div class="color-dropdown-wrapper">
+                    <button class="toolbar-btn" onmousedown="event.preventDefault()" onclick="toggleColorDropdown('colorDrop3')">🖊️ Renk</button>
+                    <div class="color-dropdown" id="colorDrop3">
+                        <button class="color-btn" style="background: black;" onmousedown="event.preventDefault()" onclick="setColor('black')"></button>
+                        <button class="color-btn" style="background: #e74c3c;" onmousedown="event.preventDefault()" onclick="setColor('#e74c3c')"></button>
+                        <button class="color-btn" style="background: #3498db;" onmousedown="event.preventDefault()" onclick="setColor('#3498db')"></button>
+                        <button class="color-btn" style="background: #2ecc71;" onmousedown="event.preventDefault()" onclick="setColor('#2ecc71')"></button>
+                        <input type="color" onchange="setColor(this.value)" style="width:25px; height:25px; border:none; border-radius:50%; cursor:pointer;">
+                    </div>
+                </div>
+                <div class="color-dropdown-wrapper">
+                    <button class="toolbar-btn fosfor-trigger-btn" id="fosforBtn3" onmousedown="event.preventDefault()" onclick="toggleFosforDropdown('fosforDrop3', event)">🖍️ Fosfor</button>
+                    <div class="fosfor-dropdown" id="fosforDrop3" onclick="event.stopPropagation()">
+                        <div style="font-size: 11px; color: #cbd5e1;">Renk seç, kelimelerin üstünden düz çiz:</div>
+                        <div class="fosfor-swatches">
+                            <button type="button" class="color-btn" style="background: #fff176;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#fff176', 'textDersNotlari')"></button>
+                            <button type="button" class="color-btn" style="background: #b9f6ca;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#b9f6ca', 'textDersNotlari')"></button>
+                            <button type="button" class="color-btn" style="background: #ff80ab;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#ff80ab', 'textDersNotlari')"></button>
+                            <button type="button" class="color-btn" style="background: #80d8ff;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#80d8ff', 'textDersNotlari')"></button>
+                            <button type="button" class="color-btn" style="background: #ffd180;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#ffd180', 'textDersNotlari')"></button>
+                            <button type="button" class="color-btn" style="background: #ea80fc;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#ea80fc', 'textDersNotlari')"></button>
+                            <button type="button" class="color-btn" style="background: #a7ffeb;" onmousedown="event.preventDefault()" onclick="selectFosforColor('#a7ffeb', 'textDersNotlari')"></button>
+                            <input type="color" value="#fff176" onchange="selectFosforColor(this.value, 'textDersNotlari')" title="Özel Fosfor Rengi" style="width:25px; height:25px; border:none; border-radius:50%; cursor:pointer;">
+                        </div>
+                        <button type="button" class="fosfor-action-btn" onmousedown="event.preventDefault()" onclick="selectFosforColor('transparent', 'textDersNotlari')">🚫 Fosforu Kaldır</button>
+                        <button type="button" class="fosfor-action-btn" onmousedown="event.preventDefault()" onclick="disableHighlighterMode()">⏹ Fosfor Kalemini Bırak</button>
+                    </div>
+                </div>
+                <button class="toolbar-btn" onmousedown="event.preventDefault()" onclick="changeFontSize(1)">A +</button>
+                <button class="toolbar-btn" onmousedown="event.preventDefault()" onclick="changeFontSize(-1)">A -</button>
+                <label class="toolbar-btn">🖼️ Resim Ekle <input type="file" accept="image/*" style="display:none;" onchange="insertImageA4(event, 'textDersNotlari')"></label>
+                <div class="sticky-dropdown-wrapper">
+                    <button class="toolbar-btn" id="stickyBtn" onclick="toggleStickyDropdown(event)">🗒️ Yapışkan Not</button>
+                    <div class="sticky-dropdown" id="stickyDropdown" onclick="event.stopPropagation()">
+                        <div style="font-size: 11px; color: #cbd5e1;">Not kağıdı rengini seç:</div>
+                        <div class="sticky-color-grid">
+                            <button type="button" class="color-btn" style="background: #fff59d;" onclick="addStickyNote('#fff59d')" title="Sarı"></button>
+                            <button type="button" class="color-btn" style="background: #f8bbd0;" onclick="addStickyNote('#f8bbd0')" title="Pembe"></button>
+                            <button type="button" class="color-btn" style="background: #b3e5fc;" onclick="addStickyNote('#b3e5fc')" title="Mavi"></button>
+                            <button type="button" class="color-btn" style="background: #c8e6c9;" onclick="addStickyNote('#c8e6c9')" title="Yeşil"></button>
+                            <button type="button" class="color-btn" style="background: #ffe0b2;" onclick="addStickyNote('#ffe0b2')" title="Turuncu"></button>
+                            <button type="button" class="color-btn" style="background: #e1bee7;" onclick="addStickyNote('#e1bee7')" title="Mor"></button>
+                            <button type="button" class="color-btn" style="background: #ffffff;" onclick="addStickyNote('#ffffff')" title="Beyaz"></button>
+                            <input type="color" value="#fff59d" onchange="addStickyNote(this.value)" title="Özel Renk" style="width:25px; height:25px; border:none; border-radius:50%; cursor:pointer;">
+                        </div>
+                    </div>
+                </div>
+                <span style="font-size: 12px; color: #ddd; margin-left: auto;">💡 Fotoğrafın kenarlarından boyutlandır, üzerine tıklayıp tam ekran yap!</span>
+            </div>
+            <div class="a4-scroll-stage" id="dersScrollStage">
+                <div class="a4-paper" id="textDersNotlari" contenteditable="true" oninput="saveA4('textDersNotlari')"></div>
+                <div class="sticky-notes-layer" id="dersStickyLayer"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-videoani">
+        <div class="modal-content video-size">
+            <div class="modal-header">
+                <h2>
+                    🎥 Video Anı Merkezi
+                    <button class="toolbar-btn" style="font-size: 14px; margin-left: 15px;" onclick="switchVideoView('kamera')">📷 Kamera</button>
+                    <button class="toolbar-btn" style="font-size: 14px;" onclick="switchVideoView('galeri')">📂 Anılarım</button>
+                    <button class="toolbar-btn" style="font-size: 14px;" onclick="switchVideoView('kilitli')">🔒 Kilitli Anılar</button>
+                </h2>
+                <button class="close-modal" onclick="closeModal('modal-videoani')">×</button>
+            </div>
+
+            <div id="view-kamera">
+                <video id="kamera" autoplay muted playsinline></video>
+                <div class="video-controls">
+                    <button id="btnBasla" style="background-color: var(--accent-color);" onclick="startVideoRecord()">🔴 Kayda Başla</button>
+                    <button id="btnBitir" style="background-color: #555;" onclick="stopVideoRecord()" disabled>⏹ Kaydı Bitir ve Kasaya At</button>
+                </div>
+            </div>
+
+            <div id="view-galeri" style="display: none;">
+                <h3 style="color: var(--text-color); margin-top: 0;">Açık Anıların</h3>
+                <div class="memory-gallery" id="memories-gallery"></div>
+            </div>
+
+            <div id="view-kilitli" style="display: none;">
+                <h3 style="color: var(--accent-color); margin-top: 0;">⏳ Geleceğe Mühürlenmiş Kilitli Anılar</h3>
+                <div class="memory-gallery" id="locked-memories-gallery"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function setUiPalette(mode) {
+            const root = document.documentElement;
+            if (mode === 'light') {
+                root.style.setProperty('--panel-bg', 'rgba(245, 247, 250, 0.95)');
+                root.style.setProperty('--card-bg', 'rgba(234, 238, 245, 0.96)');
+                root.style.setProperty('--text-color', '#1e2430');
+                root.style.setProperty('--border-color', '#cfd6e2');
+                root.style.setProperty('--accent-color', '#e94560');
+            } else {
+                root.style.setProperty('--panel-bg', 'rgba(28, 31, 38, 0.94)');
+                root.style.setProperty('--card-bg', 'rgba(36, 40, 50, 0.96)');
+                root.style.setProperty('--text-color', '#e6eaf0');
+                root.style.setProperty('--border-color', '#323746');
+                root.style.setProperty('--accent-color', '#e94560');
+            }
+        }
+
+        function applySolidTheme(mode) {
+            document.body.style.backgroundImage = 'none';
+            if (mode === 'light') {
+                document.body.style.backgroundColor = '#eceff4';
+                setUiPalette('light');
+                localStorage.setItem('fv_bg_type', 'light');
+            } else {
+                document.body.style.backgroundColor = '#16181d';
+                setUiPalette('dark');
+                localStorage.setItem('fv_bg_type', 'dark');
+            }
+            closeModal('modal-temalar');
+        }
+
+        function setBackgroundImage(imgUrl) {
+            document.body.style.backgroundColor = '#16181d';
+            document.body.style.backgroundImage = `url('${imgUrl}')`;
+            setUiPalette('dark');
+            localStorage.setItem('fv_bg_type', 'custom');
+            localStorage.setItem('fv_active_bg', imgUrl);
+        }
+
+        function openThemeModal() {
+            document.getElementById("myDropdown").classList.remove("show");
+            renderCustomThemeThumbnails();
+            openModal('modal-temalar');
+        }
+
+        function uploadCustomTheme(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const dataUrl = e.target.result;
+                    let savedThemes = JSON.parse(localStorage.getItem('fv_custom_themes') || '[]');
+                    savedThemes.push(dataUrl);
+                    try {
+                        localStorage.setItem('fv_custom_themes', JSON.stringify(savedThemes));
+                    } catch (err) {
+                        alert("Görsel boyutu tarayıcı hafızası için biraz büyük; yine de şu anki arka plan olarak uygulandı.");
+                    }
+                    setBackgroundImage(dataUrl);
+                    renderCustomThemeThumbnails();
+                };
+                reader.readAsDataURL(file);
+            }
+            event.target.value = "";
+        }
+
+        function deleteCustomTheme(index, event) {
+            event.stopPropagation();
+            let savedThemes = JSON.parse(localStorage.getItem('fv_custom_themes') || '[]');
+            savedThemes.splice(index, 1);
+            localStorage.setItem('fv_custom_themes', JSON.stringify(savedThemes));
+            renderCustomThemeThumbnails();
+        }
+
+        function renderCustomThemeThumbnails() {
+            let container = document.getElementById('customThemesContainer');
+            let savedThemes = JSON.parse(localStorage.getItem('fv_custom_themes') || '[]');
+            container.innerHTML = '';
+
+            if (savedThemes.length === 0) {
+                container.innerHTML = "<p style='color:var(--text-color); font-size:12px; margin:0; grid-column: 1 / -1;'>Henüz özel resim yüklemedin. Yukarıdaki 'Özel Resim Yükle' kutusuna basarak kendi fotoğrafını ekleyebilirsin.</p>";
+                return;
+            }
+
+            savedThemes.forEach((imgUrl, index) => {
+                container.innerHTML += `
+                    <div class="theme-thumb-card" onclick="setBackgroundImage('${imgUrl}'); closeModal('modal-temalar');">
+                        <button type="button" class="theme-del-btn" onclick="deleteCustomTheme(${index}, event)" title="Temayı Sil">×</button>
+                        <img src="${imgUrl}" alt="Özel Tema ${index+1}">
+                        <div class="theme-label">🖼️ Özel Resim ${index+1}</div>
+                    </div>`;
+            });
+        }
+
+        let cocoModel = null;
+        let blazefaceModel = null;
+        let aiDetectionInterval = null;
+        let audioCtx = null;
+        let alarmOscillator = null;
+
+        let drowsyCounter = 0;
+        let phoneLookCounter = 0;
+        let calibrationSamples = [];
+        let baselineEyeY = null;
+        let baselinePitchRatio = null;
+        let baselineEarPitch = null;
+        let baselineMouthRatio = null;
+        let baselineEyeOpenness = null;
+        let baselinePupilDownRatio = null;
+
+        const eyeCanvas = document.createElement('canvas');
+        eyeCanvas.width = 32;
+        eyeCanvas.height = 18;
+        const eyeCtx = eyeCanvas.getContext('2d', {
+            willReadFrequently: true
+        });
+
+        window.addEventListener('load', () => {
+            const bgType = localStorage.getItem('fv_bg_type') || 'dark';
+            const savedBg = localStorage.getItem('fv_active_bg');
+
+            if (bgType === 'custom' && savedBg) {
+                setBackgroundImage(savedBg);
+            } else if (bgType === 'light') {
+                document.body.style.backgroundImage = 'none';
+                document.body.style.backgroundColor = '#eceff4';
+                setUiPalette('light');
+            } else {
+                document.body.style.backgroundImage = 'none';
+                document.body.style.backgroundColor = '#16181d';
+                setUiPalette('dark');
+            }
+
+            ['textNotDefteri', 'textGunluk'].forEach(id => {
+                let savedContent = localStorage.getItem(id);
+                if (savedContent) {
+                    const el = document.getElementById(id);
+                    el.innerHTML = savedContent;
+                    upgradeLegacyImagesInEditor(el);
+                }
+            });
+            initCoursesSystem();
+            loadTodos();
+            checkUpcomingCalendarNotifications();
+
+            initAiKamera();
+            Promise.all([
+                cocoSsd.load().then(m => cocoModel = m),
+                blazeface.load().then(m => blazefaceModel = m)
+            ]).then(() => {
+                document.getElementById('aiStatusBadge').innerText = "Sayaç bekleniyor";
+            }).catch(e => {
+                document.getElementById('aiStatusBadge').innerText = "Sayaç bekleniyor";
+            });
+
+            startLiveCountdownTimer();
+        });
+
+        function initAiKamera() {
+            navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: {
+                            ideal: 1280
+                        },
+                        height: {
+                            ideal: 720
+                        },
+                        facingMode: "user"
+                    },
+                    audio: false
+                })
+                .catch(() => navigator.mediaDevices.getUserMedia({
+                    video: true,
+                    audio: false
+                }))
+                .then(stream => {
+                    document.getElementById('aiKameraFeed').srcObject = stream;
+                })
+                .catch(err => {
+                    document.getElementById('aiStatusBadge').innerText = "Kamera İzni Verilmedi";
+                });
+        }
+
+        function analyzeEyes(videoEl, rightEye, leftEye, faceW) {
+            const cropW = Math.max(18, Math.round(faceW * 0.25));
+            const cropH = Math.max(12, Math.round(cropW * 0.56));
+            let totalOpenScore = 0;
+            let totalDownGazeRatio = 0;
+
+            [rightEye, leftEye].forEach(eye => {
+                const sx = Math.max(0, Math.min(videoEl.videoWidth - cropW, eye[0] - cropW / 2));
+                const sy = Math.max(0, Math.min(videoEl.videoHeight - cropH, eye[1] - cropH / 2));
+                eyeCtx.drawImage(videoEl, sx, sy, cropW, cropH, 0, 0, eyeCanvas.width, eyeCanvas.height);
+
+                const imgData = eyeCtx.getImageData(0, 0, eyeCanvas.width, eyeCanvas.height).data;
+                let rowMeans = [];
+                let brightPixels = 0;
+                let sumAll = 0;
+
+                for (let y = 0; y < eyeCanvas.height; y++) {
+                    let rowSum = 0;
+                    for (let x = 0; x < eyeCanvas.width; x++) {
+                        const idx = (y * eyeCanvas.width + x) * 4;
+                        const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+                        rowSum += lum;
+                        sumAll += lum;
+                    }
+                    rowMeans.push(rowSum / eyeCanvas.width);
+                }
+
+                const meanLum = sumAll / (eyeCanvas.width * eyeCanvas.height);
+                for (let i = 0; i < imgData.length; i += 4) {
+                    const lum = 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
+                    if (lum > meanLum * 1.14) brightPixels++;
+                }
+
+                const midRow = rowMeans[Math.floor(eyeCanvas.height / 2)];
+                const topRow = rowMeans[2];
+                const botRow = rowMeans[eyeCanvas.height - 3];
+                const verticalContrast = Math.abs(((topRow + botRow) / 2) - midRow);
+                const scleraRatio = brightPixels / (eyeCanvas.width * eyeCanvas.height);
+
+                totalOpenScore += (verticalContrast * 0.7) + (scleraRatio * 100 * 0.3);
+
+                const upperHalf = (rowMeans[3] + rowMeans[4] + rowMeans[5]) / 3;
+                const lowerHalf = (rowMeans[11] + rowMeans[12] + rowMeans[13]) / 3;
+                totalDownGazeRatio += (upperHalf - lowerHalf) / Math.max(1, meanLum);
+            });
+
+            return {
+                openScore: totalOpenScore / 2,
+                downGazeRatio: totalDownGazeRatio / 2
+            };
+        }
+
+        function startAiDetectionLoop() {
+            if (aiDetectionInterval) clearInterval(aiDetectionInterval);
+            drowsyCounter = 0;
+            phoneLookCounter = 0;
+            calibrationSamples = [];
+            baselineEyeY = null;
+            baselinePitchRatio = null;
+            baselineEarPitch = null;
+            baselineMouthRatio = null;
+            baselineEyeOpenness = null;
+            baselinePupilDownRatio = null;
+
+            const badge = document.getElementById('aiStatusBadge');
+            badge.innerText = "🔴 AI Kalibre Ediliyor (Ekrana Bakın)...";
+            badge.style.color = "#e94560";
+
+            aiDetectionInterval = setInterval(async() => {
+                if (!timerInterval || isPaused) return;
+                const videoEl = document.getElementById('aiKameraFeed');
+                if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth) return;
+
+                try {
+                    if (cocoModel) {
+                        const predictions = await cocoModel.detect(videoEl);
+                        const phoneDetected = predictions.some(p =>
+                            (p.class === 'cell phone' || p.class === 'remote') && p.score > 0.22
+                        );
+                        if (phoneDetected) {
+                            triggerCatAlarm("Elinizde TELEFON Tespit Edildi! Lütfen Telefonu Bırakın.");
+                            return;
+                        }
+                    }
+
+                    if (blazefaceModel) {
+                        const faces = await blazefaceModel.estimateFaces(videoEl, false);
+
+                        if (faces.length === 0) {
+                            phoneLookCounter += 1.2;
+                            drowsyCounter += 1.2;
+                            badge.innerText = "⚠️ Yüz Kadraj Dışında! Telefon / Uyku Kontrolü...";
+                            if (phoneLookCounter >= 2.2 || drowsyCounter >= 2.2) {
+                                triggerCatAlarm("Kadraj Dışına Çıktınız / Telefonla Uğraşma veya Uyku Tespiti!");
+                                return;
+                            }
+                        } else {
+                            const face = faces[0];
+                            const [x1, y1] = face.topLeft;
+                            const [x2, y2] = face.bottomRight;
+                            const faceW = Math.max(1, x2 - x1);
+                            const faceH = Math.max(1, y2 - y1);
+
+                            const lm = face.landmarks;
+                            const rightEye = lm[0];
+                            const leftEye = lm[1];
+                            const nose = lm[2];
+                            const mouth = lm[3];
+                            const rightEar = lm[4];
+                            const leftEar = lm[5];
+
+                            const eyeY = (rightEye[1] + leftEye[1]) / 2;
+                            const eyeCenterX = (rightEye[0] + leftEye[0]) / 2;
+                            const earY = (rightEar[1] + leftEar[1]) / 2;
+
+                            const pitchRatio = (nose[1] - eyeY) / faceH;
+                            const earPitch = (eyeY - earY) / faceH;
+                            const mouthRatio = (mouth[1] - nose[1]) / faceH;
+                            const eyeMetrics = analyzeEyes(videoEl, rightEye, leftEye, faceW);
+
+                            if (calibrationSamples.length < 2) {
+                                calibrationSamples.push({
+                                    eyeY,
+                                    pitchRatio: Math.max(0.22, pitchRatio),
+                                    earPitch,
+                                    mouthRatio: Math.max(0.16, mouthRatio),
+                                    openScore: eyeMetrics.openScore,
+                                    downGazeRatio: eyeMetrics.downGazeRatio
+                                });
+                                if (calibrationSamples.length === 2) {
+                                    baselineEyeY = (calibrationSamples[0].eyeY + calibrationSamples[1].eyeY) / 2;
+                                    baselinePitchRatio = (calibrationSamples[0].pitchRatio + calibrationSamples[1].pitchRatio) / 2;
+                                    baselineEarPitch = (calibrationSamples[0].earPitch + calibrationSamples[1].earPitch) / 2;
+                                    baselineMouthRatio = (calibrationSamples[0].mouthRatio + calibrationSamples[1].mouthRatio) / 2;
+                                    baselineEyeOpenness = (calibrationSamples[0].openScore + calibrationSamples[1].openScore) / 2;
+                                    baselinePupilDownRatio = (calibrationSamples[0].downGazeRatio + calibrationSamples[1].downGazeRatio) / 2;
+                                    badge.innerText = "🔴 AI Aktif: Göz, Duruş & Kadraj Dışı Telefon Takipte";
+                                }
+                                return;
+                            }
+
+                            const eyesClosed = eyeMetrics.openScore < (baselineEyeOpenness * 0.66);
+                            const headDroopedDown = (eyeY - baselineEyeY) > (videoEl.videoHeight * 0.095);
+                            const headTiltedSideways = Math.abs(rightEye[1] - leftEye[1]) > (faceW * 0.21);
+
+                            const headPitchedDown = (pitchRatio < baselinePitchRatio * 0.84) ||
+                                ((earPitch - baselineEarPitch) > 0.048) ||
+                                (mouthRatio < baselineMouthRatio * 0.83) ||
+                                ((eyeY - baselineEyeY) > (videoEl.videoHeight * 0.048));
+                            const eyesLookingDownAtPhone = (eyeMetrics.downGazeRatio - baselinePupilDownRatio) > 0.14;
+                            const lookingSidewaysAtPhone = Math.abs(nose[0] - eyeCenterX) > (faceW * 0.17);
+
+                            if (eyesClosed || headDroopedDown || headTiltedSideways) {
+                                drowsyCounter++;
+                                phoneLookCounter = Math.max(0, phoneLookCounter - 0.5);
+                                badge.innerText = "😴 Uyuklama / Göz Kapanması Algılanıyor...";
+                                if (drowsyCounter >= 2) {
+                                    triggerCatAlarm("Uyuklama / Gözlerinizin Kapandığı Tespit Edildi! Lütfen Uyanın.");
+                                    return;
+                                }
+                            } else if (headPitchedDown || eyesLookingDownAtPhone || lookingSidewaysAtPhone) {
+                                phoneLookCounter++;
+                                drowsyCounter = Math.max(0, drowsyCounter - 0.5);
+                                badge.innerText = "📱 Kadraj Dışı Telefon / Aşağı-Yana Bakış Algılandı!";
+                                if (phoneLookCounter >= 2) {
+                                    triggerCatAlarm("Kadraj Dışında Telefonla Uğraştığınız / Ekrandan Ayrıldığınız Tespit Edildi!");
+                                    return;
+                                }
+                            } else {
+                                drowsyCounter = Math.max(0, drowsyCounter - 0.8);
+                                phoneLookCounter = Math.max(0, phoneLookCounter - 0.8);
+                                badge.innerText = "🔴 AI Aktif: Odak Normal • Telefon & Uyku Takipte";
+                            }
+                        }
+                    }
+                } catch (err) {}
+            }, 450);
+        }
+
+        function stopAiDetectionLoop() {
+            if (aiDetectionInterval) {
+                clearInterval(aiDetectionInterval);
+                aiDetectionInterval = null;
+            }
+            drowsyCounter = 0;
+            phoneLookCounter = 0;
+            document.getElementById('aiStatusBadge').innerText = "Sayaç bekleniyor";
+            document.getElementById('aiStatusBadge').style.color = "#2ecc71";
+        }
+
+        function triggerCatAlarm(reasonText) {
+            document.getElementById('alarmReasonText').innerText = reasonText;
+            document.getElementById('catAlarmOverlay').style.display = "flex";
+            playAlarmSound();
+        }
+
+        function stopCatAlarm() {
+            document.getElementById('catAlarmOverlay').style.display = "none";
+            stopAlarmSound();
+            drowsyCounter = 0;
+            phoneLookCounter = 0;
+            calibrationSamples = [];
+        }
+
+        function playAlarmSound() {
+            if (!audioCtx) audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+            if (alarmOscillator) return;
+            alarmOscillator = audioCtx.createOscillator();
+            let gainNode = audioCtx.createGain();
+            alarmOscillator.type = 'sawtooth';
+            alarmOscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+            alarmOscillator.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.5);
+            gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            alarmOscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            alarmOscillator.start();
+        }
+
+        function stopAlarmSound() {
+            if (alarmOscillator) {
+                alarmOscillator.stop();
+                alarmOscillator.disconnect();
+                alarmOscillator = null;
+            }
+        }
+
+        let isLoggedIn = false;
+        let targetModalId = null;
+
+        function normalizeAnswer(str) {
+            return (str || "").trim().toLocaleLowerCase('tr-TR');
+        }
+
+        function togglePasswordVisibility(inputId) {
+            let pwd = document.getElementById(inputId);
+            if (pwd) pwd.type = pwd.type === "password" ? "text" : "password";
+        }
+
+        function applyQuestionPreset(selectId, inputId) {
+            const selectEl = document.getElementById(selectId);
+            const inputEl = document.getElementById(inputId);
+            if (selectEl.value === "custom") {
+                inputEl.value = "";
+                inputEl.focus();
+            } else {
+                inputEl.value = selectEl.value;
+            }
+        }
+
+        function switchAuthView(viewId) {
+            ['registerView', 'loginView', 'forgotView'].forEach(id => {
+                document.getElementById(id).style.display = (id === viewId) ? 'flex' : 'none';
+            });
+        }
+
+        function openDirectModal(modalId) {
+            document.getElementById("myDropdown").classList.remove("show");
+            openModal(modalId);
+        }
+
+        function attemptAccess(modalId) {
+            document.getElementById("myDropdown").classList.remove("show");
+            if (isLoggedIn) {
+                if (modalId === 'modal-gunluk' || modalId === 'modal-videoani') showBiometricAndOpen(modalId);
+                else openModal(modalId);
+            } else {
+                targetModalId = modalId;
+                showLoginModal();
+            }
+        }
+
+        function showLoginModal() {
+            let savedUser = localStorage.getItem("fv_username");
+            let savedPass = localStorage.getItem("fv_password");
+
+            if (!savedUser || !savedPass) {
+                document.getElementById("regUsername").value = "";
+                document.getElementById("regPassword").value = "";
+                document.getElementById("regPassword").type = "password";
+                document.getElementById("regQuestionPreset").value = "custom";
+                document.getElementById("regSecurityQuestion").value = "";
+                document.getElementById("regSecurityAnswer").value = "";
+                switchAuthView('registerView');
+            } else {
+                document.getElementById("usernameInput").value = savedUser;
+                document.getElementById("passwordInput").value = "";
+                document.getElementById("passwordInput").type = "password";
+                switchAuthView('loginView');
+            }
+            document.getElementById("loginModal").style.display = "flex";
+        }
+
+        function closeLoginModal() {
+            document.getElementById("loginModal").style.display = "none";
+            targetModalId = null;
+        }
+
+        function submitRegister() {
+            let userVal = document.getElementById("regUsername").value.trim();
+            let passVal = document.getElementById("regPassword").value.trim();
+            let qVal = document.getElementById("regSecurityQuestion").value.trim();
+            let aVal = document.getElementById("regSecurityAnswer").value.trim();
+
+            if (!userVal || !passVal || !qVal || !aVal) {
+                return alert("Lütfen kullanıcı adı, parola, güvenlik sorusu ve cevabını eksiksiz doldurun!");
+            }
+
+            localStorage.setItem("fv_username", userVal);
+            localStorage.setItem("fv_password", passVal);
+            localStorage.setItem("fv_security_question", qVal);
+            localStorage.setItem("fv_security_answer", normalizeAnswer(aVal));
+
+            isLoggedIn = true;
+            alert("Kasanız ve özel güvenlik sorunuz başarıyla oluşturuldu!");
+            let nextModal = targetModalId;
+            closeLoginModal();
+            if (nextModal) {
+                if (nextModal === 'modal-gunluk' || nextModal === 'modal-videoani') showBiometricAndOpen(nextModal);
+                else openModal(nextModal);
+            }
+        }
+
+        function submitLogin() {
+            let userVal = document.getElementById("usernameInput").value.trim();
+            let passVal = document.getElementById("passwordInput").value.trim();
+            if (!userVal || !passVal) return alert("Lütfen kullanıcı adı ve parola girin!");
+
+            let savedUser = localStorage.getItem("fv_username");
+            let savedPass = localStorage.getItem("fv_password");
+
+            if (userVal === savedUser && passVal === savedPass) {
+                isLoggedIn = true;
+                let nextModal = targetModalId;
+                closeLoginModal();
+                if (nextModal) {
+                    if (nextModal === 'modal-gunluk' || nextModal === 'modal-videoani') showBiometricAndOpen(nextModal);
+                    else openModal(nextModal);
+                }
+            } else {
+                alert("Hatalı Kullanıcı Adı veya Parola! Şifrenizi unuttuysanız 'Şifremi Unuttum?' butonunu kullanabilirsiniz.");
+            }
+        }
+
+        function openForgotPasswordView() {
+            let savedQuestion = localStorage.getItem("fv_security_question");
+            let savedAnswer = localStorage.getItem("fv_security_answer");
+
+            document.getElementById("newResetPassword").value = "";
+            document.getElementById("newResetPassword").type = "password";
+            document.getElementById("newResetPasswordConfirm").value = "";
+            document.getElementById("newResetPasswordConfirm").type = "password";
+
+            if (savedQuestion && savedAnswer) {
+                document.getElementById("displaySecurityQuestion").innerText = savedQuestion;
+                document.getElementById("forgotSecurityAnswer").value = "";
+                document.getElementById("securityQuestionBox").style.display = "flex";
+                document.getElementById("legacyRecoveryBox").style.display = "none";
+            } else {
+                document.getElementById("legacyQuestionPreset").value = "custom";
+                document.getElementById("legacyNewQuestion").value = "";
+                document.getElementById("legacyNewAnswer").value = "";
+                document.getElementById("securityQuestionBox").style.display = "none";
+                document.getElementById("legacyRecoveryBox").style.display = "flex";
+            }
+            switchAuthView('forgotView');
+        }
+
+        function submitPasswordReset() {
+            let savedQuestion = localStorage.getItem("fv_security_question");
+            let savedAnswer = localStorage.getItem("fv_security_answer");
+
+            let newPass = document.getElementById("newResetPassword").value.trim();
+            let confirmPass = document.getElementById("newResetPasswordConfirm").value.trim();
+
+            if (!newPass || !confirmPass) {
+                return alert("Lütfen yeni parolanızı her iki alana da girin!");
+            }
+            if (newPass !== confirmPass) {
+                return alert("Girdiğiniz yeni parolalar birbiriyle eşleşmiyor!");
+            }
+
+            if (savedQuestion && savedAnswer) {
+                let userAnswer = normalizeAnswer(document.getElementById("forgotSecurityAnswer").value);
+                if (!userAnswer) return alert("Lütfen güvenlik sorusunun cevabını girin!");
+                if (userAnswer !== savedAnswer) {
+                    return alert("Güvenlik sorusu cevabı hatalı! Lütfen tekrar deneyin.");
+                }
+
+                localStorage.setItem("fv_password", newPass);
+                isLoggedIn = true;
+                let nextModal = targetModalId;
+                closeLoginModal();
+                alert("✅ Şifreniz başarıyla sıfırlandı ve giriş yapıldı!");
+                if (nextModal) {
+                    if (nextModal === 'modal-gunluk' || nextModal === 'modal-videoani') showBiometricAndOpen(nextModal);
+                    else openModal(nextModal);
+                }
+            } else {
+                let newQ = document.getElementById("legacyNewQuestion").value.trim();
+                let newA = document.getElementById("legacyNewAnswer").value.trim();
+                if (!newQ || !newA) {
+                    return alert("Lütfen özel güvenlik sorunuzu ve cevabınızı yazın!");
+                }
+
+                const bioModal = document.getElementById("biometricModal");
+                document.getElementById("biometricStatusTitle").innerText = "BİYOMETRİK KURTARMA DOĞRULANIYOR...";
+                bioModal.style.display = "flex";
+
+                setTimeout(() => {
+                    bioModal.style.display = "none";
+                    document.getElementById("biometricStatusTitle").innerText = "KİMLİK DOĞRULANIYOR...";
+
+                    localStorage.setItem("fv_password", newPass);
+                    localStorage.setItem("fv_security_question", newQ);
+                    localStorage.setItem("fv_security_answer", normalizeAnswer(newA));
+                    isLoggedIn = true;
+
+                    let nextModal = targetModalId;
+                    closeLoginModal();
+                    alert("✅ Yeni şifreniz ve özel güvenlik sorunuz kaydedildi!");
+                    if (nextModal) openModal(nextModal);
+                }, 1500);
+            }
+        }
+
+        function openChangePasswordModal() {
+            document.getElementById("myDropdown").classList.remove("show");
+            if (!isLoggedIn) {
+                targetModalId = 'modal-sifredegistir';
+                return showLoginModal();
+            }
+            document.getElementById("currentPassInput").value = "";
+            document.getElementById("updatedPassInput").value = "";
+            document.getElementById("updateSecurityAnswer").value = "";
+            document.getElementById("updateQuestionPreset").value = "custom";
+            let currentQ = localStorage.getItem("fv_security_question") || "";
+            document.getElementById("updateSecurityQuestion").value = currentQ;
+            openModal('modal-sifredegistir');
+        }
+
+        function submitChangePassword() {
+            let currentPass = document.getElementById("currentPassInput").value.trim();
+            let updatedPass = document.getElementById("updatedPassInput").value.trim();
+            let newQ = document.getElementById("updateSecurityQuestion").value.trim();
+            let newA = document.getElementById("updateSecurityAnswer").value.trim();
+            let savedPass = localStorage.getItem("fv_password");
+
+            if (!currentPass || !updatedPass) {
+                return alert("Lütfen mevcut parolanızı ve yeni parolanızı girin!");
+            }
+            if (currentPass !== savedPass) {
+                return alert("Mevcut parolanız hatalı!");
+            }
+
+            localStorage.setItem("fv_password", updatedPass);
+            if (newQ && newA) {
+                localStorage.setItem("fv_security_question", newQ);
+                localStorage.setItem("fv_security_answer", normalizeAnswer(newA));
+            }
+            closeModal('modal-sifredegistir');
+            alert("✅ Parolanız ve özel güvenlik sorunuz güncellendi!");
+        }
+
+        function showBiometricAndOpen(modalId) {
+            const bioModal = document.getElementById("biometricModal");
+            document.getElementById("biometricStatusTitle").innerText = "KİMLİK DOĞRULANIYOR...";
+            bioModal.style.display = "flex";
+            setTimeout(() => {
+                bioModal.style.display = "none";
+                openModal(modalId);
+            }, 1500);
+        }
+
+        let currentFontSize = 3;
+
+        function changeFontSize(step) {
+            currentFontSize += step;
+            if (currentFontSize > 7) currentFontSize = 7;
+            if (currentFontSize < 1) currentFontSize = 1;
+            document.execCommand('fontSize', false, currentFontSize);
+        }
+
+        let activeCourseId = null;
+        let stickyTopZ = 30;
+
+        function getCourses() {
+            try {
+                const list = JSON.parse(localStorage.getItem('fv_courses') || '[]');
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveCourses(courses) {
+            try {
+                localStorage.setItem('fv_courses', JSON.stringify(courses));
+            } catch (err) {
+                alert("Tarayıcı depolama alanı doldu. Eski büyük fotoğraflardan bazılarını silebilirsiniz.");
+            }
+        }
+
+        function initCoursesSystem() {
+            let courses = getCourses();
+            if (courses.length === 0) {
+                const legacyHtml = localStorage.getItem('textDersNotlari') || '';
+                courses = [{
+                    id: 'ders-' + Date.now(),
+                    name: 'Genel Dersler',
+                    html: legacyHtml,
+                    stickies: []
+                }];
+                saveCourses(courses);
+            }
+            const savedActiveId = localStorage.getItem('fv_active_course_id');
+            const found = courses.find(c => c.id === savedActiveId);
+            activeCourseId = found ? found.id : courses[0].id;
+            localStorage.setItem('fv_active_course_id', activeCourseId);
+            loadActiveCoursePage();
+        }
+
+        function loadActiveCoursePage() {
+            const courses = getCourses();
+            const course = courses.find(c => c.id === activeCourseId) || courses[0];
+            if (!course) return;
+            activeCourseId = course.id;
+            localStorage.setItem('fv_active_course_id', activeCourseId);
+
+            const editor = document.getElementById('textDersNotlari');
+            editor.innerHTML = course.html || '';
+            upgradeLegacyImagesInEditor(editor);
+
+            const badge = document.getElementById('activeCourseBadge');
+            if (badge) badge.innerText = course.name;
+
+            renderCourseList();
+            renderStickyNotes(course.stickies || []);
+        }
+
+        function toggleCourseDropdown(event) {
+            if (event) event.stopPropagation();
+            closeAllA4Dropdowns('courseDropdown');
+            const drop = document.getElementById('courseDropdown');
+            drop.classList.toggle('show');
+            if (drop.classList.contains('show')) {
+                renderCourseList();
+                setTimeout(() => document.getElementById('newCourseInput').focus(), 30);
+            }
+        }
+
+        function addNewCourse() {
+            const input = document.getElementById('newCourseInput');
+            const name = (input.value || '').trim();
+            if (!name) {
+                input.focus();
+                return;
+            }
+            const courses = getCourses();
+            const newCourse = {
+                id: 'ders-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                name: name,
+                html: '',
+                stickies: []
+            };
+            courses.push(newCourse);
+            saveCourses(courses);
+            input.value = '';
+            activeCourseId = newCourse.id;
+            loadActiveCoursePage();
+            document.getElementById('courseDropdown').classList.remove('show');
+        }
+
+        function switchCourse(courseId) {
+            activeCourseId = courseId;
+            loadActiveCoursePage();
+            document.getElementById('courseDropdown').classList.remove('show');
+        }
+
+        function deleteCourse(courseId, event) {
+            event.stopPropagation();
+            let courses = getCourses();
+            const target = courses.find(c => c.id === courseId);
+            if (!target) return;
+            if (!confirm(`"${target.name}" dersini ve sayfasındaki tüm notları silmek istediğine emin misin?`)) return;
+
+            courses = courses.filter(c => c.id !== courseId);
+            if (courses.length === 0) {
+                courses = [{
+                    id: 'ders-' + Date.now(),
+                    name: 'Genel Dersler',
+                    html: '',
+                    stickies: []
+                }];
+            }
+            saveCourses(courses);
+            if (activeCourseId === courseId) {
+                activeCourseId = courses[0].id;
+            }
+            loadActiveCoursePage();
+        }
+
+        function renderCourseList() {
+            const container = document.getElementById('courseListContainer');
+            if (!container) return;
+            const courses = getCourses();
+            container.innerHTML = '';
+
+            courses.forEach(course => {
+                const item = document.createElement('div');
+                item.className = 'course-item' + (course.id === activeCourseId ? ' active' : '');
+                item.onclick = () => switchCourse(course.id);
+
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = '📖 ' + course.name;
+                nameSpan.style.overflow = 'hidden';
+                nameSpan.style.textOverflow = 'ellipsis';
+                nameSpan.style.whiteSpace = 'nowrap';
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'course-item-del';
+                delBtn.title = 'Dersi Sil';
+                delBtn.textContent = '×';
+                delBtn.onclick = (e) => deleteCourse(course.id, e);
+
+                item.appendChild(nameSpan);
+                item.appendChild(delBtn);
+                container.appendChild(item);
+            });
+        }
+
+        let activeHighlighterColor = null;
+        let activeHighlighterEditorId = null;
+
+        function toggleFosforDropdown(dropId, event) {
+            if (event) event.stopPropagation();
+            closeAllA4Dropdowns(dropId);
+            document.getElementById(dropId).classList.toggle('show');
+        }
+
+        function updateFosforButtonIndicators() {
+            const map = {
+                textNotDefteri: 'fosforBtn1',
+                textGunluk: 'fosforBtn2',
+                textDersNotlari: 'fosforBtn3'
+            };
+            Object.keys(map).forEach(edId => {
+                const btn = document.getElementById(map[edId]);
+                const ed = document.getElementById(edId);
+                if (!btn || !ed) return;
+                if (activeHighlighterColor && activeHighlighterEditorId === edId) {
+                    btn.classList.add('fosfor-active');
+                    if (activeHighlighterColor === 'transparent') {
+                        btn.innerText = '🚫 Fosfor Silgi';
+                        btn.style.background = '#475569';
+                        btn.style.color = '#ffffff';
+                    } else {
+                        btn.innerText = '🖍️ Fosfor Aktif';
+                        btn.style.background = activeHighlighterColor;
+                        btn.style.color = getContrastInk(activeHighlighterColor);
+                    }
+                    ed.classList.add('highlighter-cursor');
+                } else {
+                    btn.classList.remove('fosfor-active');
+                    btn.innerText = '🖍️ Fosfor';
+                    btn.style.background = '';
+                    btn.style.color = '';
+                    ed.classList.remove('highlighter-cursor');
+                }
+            });
+        }
+
+        function disableHighlighterMode() {
+            activeHighlighterColor = null;
+            activeHighlighterEditorId = null;
+            updateFosforButtonIndicators();
+            document.querySelectorAll('.fosfor-dropdown').forEach(el => el.classList.remove('show'));
+        }
+
+        function applyHighlightToSelection(color, editorId) {
+            const editor = document.getElementById(editorId);
+            const sel = window.getSelection();
+            if (!editor || !sel || sel.rangeCount === 0 || sel.isCollapsed) return false;
+            const range = sel.getRangeAt(0);
+            if (!editor.contains(range.commonAncestorContainer)) return false;
+
+            try {
+                document.execCommand('styleWithCSS', false, true);
+            } catch (e) {}
+            const ok = document.execCommand('hiliteColor', false, color);
+            if (!ok) {
+                document.execCommand('backColor', false, color);
+            }
+            saveA4(editorId);
+            return true;
+        }
+
+        function selectFosforColor(color, editorId) {
+            document.querySelectorAll('.fosfor-dropdown').forEach(el => el.classList.remove('show'));
+            const applied = applyHighlightToSelection(color, editorId);
+            if (applied) {
+                const sel = window.getSelection();
+                if (sel) sel.collapseToEnd();
+            } else {
+                activeHighlighterColor = color;
+                activeHighlighterEditorId = editorId;
+                updateFosforButtonIndicators();
+            }
+        }
+
+        let fosforDragStartY = null;
+        let fosforDragEditor = null;
+
+        document.addEventListener('mousedown', function(e) {
+            if (!activeHighlighterColor || !activeHighlighterEditorId) return;
+            if (e.target.closest('.a4-img-box')) return;
+            const editor = e.target.closest('.a4-paper');
+            if (editor && editor.id === activeHighlighterEditorId) {
+                fosforDragStartY = e.clientY;
+                fosforDragEditor = editor;
+            }
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (!activeHighlighterColor || !fosforDragEditor || fosforDragStartY === null) return;
+            if (e.buttons !== 1) return;
+            const dy = Math.abs(e.clientY - fosforDragStartY);
+            if (dy > 0 && dy <= 14) {
+                const caretRange = getCaretPoint(e.clientX, fosforDragStartY);
+                const sel = window.getSelection();
+                if (caretRange && sel && sel.rangeCount > 0 && fosforDragEditor.contains(caretRange.startContainer)) {
+                    try {
+                        sel.extend(caretRange.startContainer, caretRange.startOffset);
+                    } catch (err) {}
+                }
+            }
+        });
+
+        document.addEventListener('mouseup', function() {
+            if (!activeHighlighterColor || !fosforDragEditor) {
+                fosforDragStartY = null;
+                fosforDragEditor = null;
+                return;
+            }
+            const edId = fosforDragEditor.id;
+            fosforDragStartY = null;
+            fosforDragEditor = null;
+
+            setTimeout(() => {
+                const applied = applyHighlightToSelection(activeHighlighterColor, edId);
+                if (applied) {
+                    const sel = window.getSelection();
+                    if (sel) sel.removeAllRanges();
+                }
+            }, 0);
+        });
+
+        function getCaretPoint(x, y) {
+            if (document.caretRangeFromPoint) {
+                return document.caretRangeFromPoint(x, y);
+            }
+            if (document.caretPositionFromPoint) {
+                const pos = document.caretPositionFromPoint(x, y);
+                if (pos) {
+                    const r = document.createRange();
+                    r.setStart(pos.offsetNode, pos.offset);
+                    return r;
+                }
+            }
+            return null;
+        }
+
+        function getContrastInk(hexColor) {
+            if (!hexColor || hexColor[0] !== '#' || hexColor.length < 7) return '#1e2430';
+            const r = parseInt(hexColor.slice(1, 3), 16);
+            const g = parseInt(hexColor.slice(3, 5), 16);
+            const b = parseInt(hexColor.slice(5, 7), 16);
+            const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            return lum < 0.52 ? '#ffffff' : '#1e2430';
+        }
+
+        function toggleStickyDropdown(event) {
+            if (event) event.stopPropagation();
+            closeAllA4Dropdowns('stickyDropdown');
+            document.getElementById('stickyDropdown').classList.toggle('show');
+        }
+
+        function getActiveCourseStickies() {
+            const courses = getCourses();
+            const course = courses.find(c => c.id === activeCourseId);
+            return course && Array.isArray(course.stickies) ? course.stickies : [];
+        }
+
+        function saveActiveCourseStickies(stickies) {
+            const courses = getCourses();
+            const course = courses.find(c => c.id === activeCourseId);
+            if (course) {
+                course.stickies = stickies;
+                saveCourses(courses);
+            }
+        }
+
+        function addStickyNote(color) {
+            document.getElementById('stickyDropdown').classList.remove('show');
+            const stage = document.getElementById('dersScrollStage');
+            const stickies = getActiveCourseStickies();
+            const offset = (stickies.length % 6) * 24;
+            const startX = Math.max(24, (stage ? stage.clientWidth - 260 : 420) - offset);
+            const startY = (stage ? stage.scrollTop : 0) + 28 + offset;
+
+            stickyTopZ++;
+            const newNote = {
+                id: 'sticky-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                x: startX,
+                y: startY,
+                w: 220,
+                h: 185,
+                color: color || '#fff59d',
+                text: '',
+                z: stickyTopZ
+            };
+            stickies.push(newNote);
+            saveActiveCourseStickies(stickies);
+            renderStickyNotes(stickies);
+
+            const createdBody = document.querySelector(`.sticky-note[data-id="${newNote.id}"] .sticky-note-body`);
+            if (createdBody) createdBody.focus();
+        }
+
+        function updateStickyNoteField(noteId, patch) {
+            const stickies = getActiveCourseStickies();
+            const note = stickies.find(n => n.id === noteId);
+            if (note) {
+                Object.assign(note, patch);
+                saveActiveCourseStickies(stickies);
+            }
+        }
+
+        function deleteStickyNote(noteId) {
+            const stickies = getActiveCourseStickies().filter(n => n.id !== noteId);
+            saveActiveCourseStickies(stickies);
+            renderStickyNotes(stickies);
+        }
+
+        let activeStickyDrag = null;
+        let activeStickyResize = null;
+
+        function renderStickyNotes(stickies) {
+            const layer = document.getElementById('dersStickyLayer');
+            if (!layer) return;
+            layer.innerHTML = '';
+
+            stickies.forEach(note => {
+                if ((note.z || 20) > stickyTopZ) stickyTopZ = note.z;
+
+                const card = document.createElement('div');
+                card.className = 'sticky-note';
+                card.dataset.id = note.id;
+                card.style.left = Math.max(12, note.x) + 'px';
+                card.style.top = note.y + 'px';
+                card.style.width = note.w + 'px';
+                card.style.height = note.h + 'px';
+                card.style.backgroundColor = note.color;
+                card.style.color = getContrastInk(note.color);
+                card.style.zIndex = note.z || 20;
+
+                card.addEventListener('mousedown', () => {
+                    stickyTopZ++;
+                    card.style.zIndex = stickyTopZ;
+                    updateStickyNoteField(note.id, {
+                        z: stickyTopZ
+                    });
+                });
+
+                const header = document.createElement('div');
+                header.className = 'sticky-note-header';
+
+                const gripLabel = document.createElement('span');
+                gripLabel.textContent = '⋮⋮ Not';
+                gripLabel.style.fontSize = '11px';
+                gripLabel.style.fontWeight = 'bold';
+                gripLabel.style.opacity = '0.75';
+
+                const tools = document.createElement('div');
+                tools.className = 'sticky-note-tools';
+
+                const colorPicker = document.createElement('input');
+                colorPicker.type = 'color';
+                colorPicker.className = 'sticky-color-picker';
+                colorPicker.value = note.color;
+                colorPicker.title = 'Not Rengini Değiştir';
+                colorPicker.addEventListener('mousedown', (e) => e.stopPropagation());
+                colorPicker.addEventListener('input', (e) => {
+                    const newCol = e.target.value;
+                    card.style.backgroundColor = newCol;
+                    card.style.color = getContrastInk(newCol);
+                    updateStickyNoteField(note.id, {
+                        color: newCol
+                    });
+                });
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'sticky-del-btn';
+                delBtn.title = 'Notu Sil';
+                delBtn.textContent = '×';
+                delBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteStickyNote(note.id);
+                });
+
+                tools.appendChild(colorPicker);
+                tools.appendChild(delBtn);
+                header.appendChild(gripLabel);
+                header.appendChild(tools);
+
+                header.addEventListener('mousedown', (e) => {
+                    if (e.target.closest('.sticky-note-tools')) return;
+                    e.preventDefault();
+                    stickyTopZ++;
+                    card.style.zIndex = stickyTopZ;
+                    activeStickyDrag = {
+                        id: note.id,
+                        card: card,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        origX: card.offsetLeft,
+                        origY: card.offsetTop
+                    };
+                });
+
+                const body = document.createElement('textarea');
+                body.className = 'sticky-note-body';
+                body.placeholder = 'Notunu buraya yaz...';
+                body.value = note.text || '';
+                body.addEventListener('input', () => {
+                    updateStickyNoteField(note.id, {
+                        text: body.value
+                    });
+                });
+
+                const resizeSe = document.createElement('div');
+                resizeSe.className = 'sticky-resize-grip';
+                resizeSe.addEventListener('mousedown', (e) => startStickyResize(e, note.id, card, 'se'));
+
+                const resizeE = document.createElement('div');
+                resizeE.className = 'sticky-resize-e';
+                resizeE.addEventListener('mousedown', (e) => startStickyResize(e, note.id, card, 'e'));
+
+                const resizeS = document.createElement('div');
+                resizeS.className = 'sticky-resize-s';
+                resizeS.addEventListener('mousedown', (e) => startStickyResize(e, note.id, card, 's'));
+
+                card.appendChild(header);
+                card.appendChild(body);
+                card.appendChild(resizeE);
+                card.appendChild(resizeS);
+                card.appendChild(resizeSe);
+                layer.appendChild(card);
+            });
+        }
+
+        function startStickyResize(e, id, card, dir) {
+            e.preventDefault();
+            e.stopPropagation();
+            activeStickyResize = {
+                id: id,
+                card: card,
+                dir: dir,
+                startX: e.clientX,
+                startY: e.clientY,
+                startW: card.offsetWidth,
+                startH: card.offsetHeight
+            };
+        }
+
+        document.addEventListener('mousemove', function(e) {
+            if (activeStickyDrag) {
+                e.preventDefault();
+                const stage = document.getElementById('dersScrollStage');
+                const maxX = stage ? Math.max(12, stage.clientWidth - activeStickyDrag.card.offsetWidth - 4) : 2000;
+                const newX = Math.max(12, Math.min(maxX, activeStickyDrag.origX + (e.clientX - activeStickyDrag.startX)));
+                const newY = Math.max(4, activeStickyDrag.origY + (e.clientY - activeStickyDrag.startY));
+                activeStickyDrag.card.style.left = newX + 'px';
+                activeStickyDrag.card.style.top = newY + 'px';
+            }
+            if (activeStickyResize) {
+                e.preventDefault();
+                const dx = e.clientX - activeStickyResize.startX;
+                const dy = e.clientY - activeStickyResize.startY;
+                if (activeStickyResize.dir.includes('e')) {
+                    const newW = Math.max(145, activeStickyResize.startW + dx);
+                    activeStickyResize.card.style.width = newW + 'px';
+                }
+                if (activeStickyResize.dir.includes('s')) {
+                    const newH = Math.max(115, activeStickyResize.startH + dy);
+                    activeStickyResize.card.style.height = newH + 'px';
+                }
+            }
+        });
+
+        document.addEventListener('mouseup', function() {
+            if (activeStickyDrag) {
+                updateStickyNoteField(activeStickyDrag.id, {
+                    x: activeStickyDrag.card.offsetLeft,
+                    y: activeStickyDrag.card.offsetTop,
+                    z: parseInt(activeStickyDrag.card.style.zIndex) || stickyTopZ
+                });
+                activeStickyDrag = null;
+            }
+            if (activeStickyResize) {
+                updateStickyNoteField(activeStickyResize.id, {
+                    w: activeStickyResize.card.offsetWidth,
+                    h: activeStickyResize.card.offsetHeight
+                });
+                activeStickyResize = null;
+            }
+        });
+
+        function closeAllA4Dropdowns(exceptId) {
+            document.querySelectorAll('.color-dropdown, .fosfor-dropdown, .course-dropdown, .sticky-dropdown').forEach(el => {
+                if (el.id !== exceptId) el.classList.remove('show');
+            });
+        }
+
+        function saveA4(id) {
+            const editor = document.getElementById(id);
+            if (!editor) return;
+            editor.querySelectorAll('.a4-img-size-badge').forEach(b => b.remove());
+            const content = editor.innerHTML;
+            if (id === 'textDersNotlari') {
+                const courses = getCourses();
+                const course = courses.find(c => c.id === activeCourseId);
+                if (course) {
+                    course.html = content;
+                    saveCourses(courses);
+                }
+            } else {
+                try {
+                    localStorage.setItem(id, content);
+                } catch (err) {}
+            }
+        }
+
+        function buildResizableImageElement(src, widthPx = 320, heightPx = 220) {
+            const box = document.createElement('span');
+            box.className = 'a4-img-box';
+            box.setAttribute('contenteditable', 'false');
+            box.setAttribute('draggable', 'false');
+            box.style.width = Math.round(widthPx) + 'px';
+            box.style.height = Math.round(heightPx) + 'px';
+
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = 'Eklenen Görsel';
+            img.setAttribute('draggable', 'false');
+            box.appendChild(img);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'a4-img-del';
+            delBtn.title = 'Görseli Sil';
+            delBtn.textContent = '×';
+            delBtn.setAttribute('draggable', 'false');
+            box.appendChild(delBtn);
+
+            ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'].forEach(dir => {
+                const handle = document.createElement('span');
+                handle.className = `a4-resize-handle handle-${dir}`;
+                handle.setAttribute('data-dir', dir);
+                handle.setAttribute('draggable', 'false');
+                box.appendChild(handle);
+            });
+
+            return box;
+        }
+
+        function upgradeLegacyImagesInEditor(editorEl) {
+            if (!editorEl) return;
+            let changed = false;
+
+            editorEl.querySelectorAll('.a4-image-wrapper').forEach(oldBox => {
+                const img = oldBox.querySelector('img');
+                if (img) {
+                    const w = oldBox.offsetWidth || parseInt(oldBox.style.width) || 300;
+                    const h = oldBox.offsetHeight || parseInt(oldBox.style.height) || 210;
+                    oldBox.replaceWith(buildResizableImageElement(img.src, w, h));
+                    changed = true;
+                }
+            });
+
+            editorEl.querySelectorAll('img').forEach(img => {
+                if (!img.closest('.a4-img-box')) {
+                    const w = img.offsetWidth || parseInt(img.style.width) || 320;
+                    const h = img.offsetHeight || parseInt(img.style.height) || 220;
+                    img.replaceWith(buildResizableImageElement(img.src, w, h));
+                    changed = true;
+                }
+            });
+
+            editorEl.querySelectorAll('.a4-img-box').forEach(box => {
+                const img = box.querySelector('img');
+                if (!img) return;
+                const w = parseInt(box.style.width) || box.offsetWidth || 320;
+                const h = parseInt(box.style.height) || box.offsetHeight || 220;
+                const hasAllHandles = ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'].every(d => box.querySelector(`.handle-${d}[data-dir="${d}"]`));
+                const hasDel = !!box.querySelector('.a4-img-del');
+                if (!hasAllHandles || !hasDel || box.getAttribute('draggable') !== 'false' || !box.style.width || !box.style.height) {
+                    box.replaceWith(buildResizableImageElement(img.src, w, h));
+                    changed = true;
+                }
+            });
+
+            if (changed) saveA4(editorEl.id);
+        }
+
+        function optimizeImageDataUrl(dataUrl, callback) {
+            const tempImg = new Image();
+            tempImg.onload = function() {
+                const natW = Math.max(1, tempImg.naturalWidth);
+                const natH = Math.max(1, tempImg.naturalHeight);
+                let finalUrl = dataUrl;
+
+                if (dataUrl.length > 450000 || natW > 1400 || natH > 1400) {
+                    const scale = Math.min(1, 1400 / Math.max(natW, natH));
+                    const c = document.createElement('canvas');
+                    c.width = Math.max(1, Math.round(natW * scale));
+                    c.height = Math.max(1, Math.round(natH * scale));
+                    const ctx = c.getContext('2d');
+                    ctx.drawImage(tempImg, 0, 0, c.width, c.height);
+                    try {
+                        finalUrl = c.toDataURL('image/jpeg', 0.86);
+                    } catch (e) {}
+                }
+                callback(finalUrl, natW, natH);
+            };
+            tempImg.src = dataUrl;
+        }
+
+        function insertImageA4(event, editorId) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    optimizeImageDataUrl(e.target.result, function(finalSrc, natW, natH) {
+                        const editor = document.getElementById(editorId);
+                        const ratio = natH / Math.max(1, natW);
+                        const initW = 320;
+                        const initH = Math.max(100, Math.min(420, Math.round(initW * ratio)));
+                        const box = buildResizableImageElement(finalSrc, initW, initH);
+                        const spacer = document.createTextNode('\u00A0');
+
+                        editor.focus();
+                        const sel = window.getSelection();
+                        let inserted = false;
+                        if (sel && sel.rangeCount > 0) {
+                            const range = sel.getRangeAt(0);
+                            const ancNode = range.commonAncestorContainer;
+                            const ancEl = ancNode.nodeType === 1 ? ancNode : ancNode.parentElement;
+                            if (editor.contains(ancNode) && !(ancEl && ancEl.closest && ancEl.closest('.a4-img-box'))) {
+                                range.deleteContents();
+                                range.insertNode(spacer);
+                                range.insertNode(box);
+                                range.setStartAfter(spacer);
+                                range.collapse(true);
+                                sel.removeAllRanges();
+                                sel.addRange(range);
+                                inserted = true;
+                            }
+                        }
+                        if (!inserted) {
+                            editor.appendChild(box);
+                            editor.appendChild(spacer);
+                            if (sel) {
+                                const r = document.createRange();
+                                r.setStartAfter(spacer);
+                                r.collapse(true);
+                                sel.removeAllRanges();
+                                sel.addRange(r);
+                            }
+                        }
+                        saveA4(editorId);
+                    });
+                };
+                reader.readAsDataURL(file);
+            }
+            event.target.value = "";
+        }
+
+        let activeResizeState = null;
+        let justResizedFlag = false;
+
+        document.addEventListener('dragstart', function(e) {
+            if (e.target && e.target.closest && e.target.closest('.a4-img-box')) {
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('mousedown', function(e) {
+            const delBtn = e.target.closest ? e.target.closest('.a4-img-del') : null;
+            if (delBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                const box = delBtn.closest('.a4-img-box');
+                const editor = box ? box.closest('.a4-paper') : null;
+                if (box) box.remove();
+                if (editor) saveA4(editor.id);
+                return;
+            }
+
+            const handle = e.target.closest ? e.target.closest('.a4-resize-handle') : null;
+            if (handle) {
+                e.preventDefault();
+                e.stopPropagation();
+                const box = handle.closest('.a4-img-box');
+                if (!box) return;
+                const sel = window.getSelection();
+                if (sel) sel.removeAllRanges();
+                box.classList.add('resizing');
+                document.body.style.userSelect = 'none';
+
+                let badge = box.querySelector('.a4-img-size-badge');
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'a4-img-size-badge';
+                    box.appendChild(badge);
+                }
+                badge.textContent = `${Math.round(box.offsetWidth)} × ${Math.round(box.offsetHeight)}`;
+
+                activeResizeState = {
+                    box: box,
+                    editor: box.closest('.a4-paper'),
+                    badge: badge,
+                    dir: handle.getAttribute('data-dir'),
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    startW: box.offsetWidth,
+                    startH: box.offsetHeight,
+                    ratio: box.offsetWidth / Math.max(1, box.offsetHeight),
+                    moved: false
+                };
+            }
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (!activeResizeState) return;
+            e.preventDefault();
+            const dx = e.clientX - activeResizeState.startX;
+            const dy = e.clientY - activeResizeState.startY;
+            if (Math.abs(dx) > 2 || Math.abs(dy) > 2) activeResizeState.moved = true;
+
+            const dir = activeResizeState.dir;
+            const maxW = activeResizeState.editor ? Math.max(200, activeResizeState.editor.clientWidth - 84) : 1400;
+            let newW = activeResizeState.startW;
+            let newH = activeResizeState.startH;
+
+            if (dir.includes('e')) newW = Math.min(maxW, Math.max(40, activeResizeState.startW + dx));
+            if (dir.includes('w')) newW = Math.min(maxW, Math.max(40, activeResizeState.startW - dx));
+            if (dir.includes('s')) newH = Math.min(2000, Math.max(40, activeResizeState.startH + dy));
+            if (dir.includes('n')) newH = Math.min(2000, Math.max(40, activeResizeState.startH - dy));
+
+            if (e.shiftKey && dir.length === 2) {
+                newH = Math.max(40, Math.round(newW / activeResizeState.ratio));
+            }
+
+            activeResizeState.box.style.width = Math.round(newW) + 'px';
+            activeResizeState.box.style.height = Math.round(newH) + 'px';
+            if (activeResizeState.badge) {
+                activeResizeState.badge.textContent = `${Math.round(newW)} × ${Math.round(newH)}`;
+            }
+        });
+
+        document.addEventListener('mouseup', function() {
+            if (!activeResizeState) return;
+            activeResizeState.box.classList.remove('resizing');
+            document.body.style.userSelect = '';
+            if (activeResizeState.badge) {
+                activeResizeState.badge.remove();
+            }
+            if (activeResizeState.editor) {
+                saveA4(activeResizeState.editor.id);
+            }
+            if (activeResizeState.moved) {
+                justResizedFlag = true;
+                setTimeout(() => {
+                    justResizedFlag = false;
+                }, 150);
+            }
+            activeResizeState = null;
+        });
+
+        document.addEventListener('click', function(e) {
+            if (justResizedFlag) return;
+            if (e.target.tagName === 'IMG' && e.target.closest('.a4-img-box')) {
+                e.preventDefault();
+                e.stopPropagation();
+                openImageLightbox(e.target.src);
+            }
+        });
+
+        function openImageLightbox(src) {
+            document.getElementById('lightboxImgElement').src = src;
+            document.getElementById('imageLightboxModal').style.display = 'flex';
+        }
+
+        function closeImageLightbox() {
+            document.getElementById('imageLightboxModal').style.display = 'none';
+            document.getElementById('lightboxImgElement').src = '';
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeImageLightbox();
+                disableHighlighterMode();
+            }
+        });
+
+        function toggleColorDropdown(id) {
+            closeAllA4Dropdowns(id);
+            document.getElementById(id).classList.toggle('show');
+        }
+
+        function setColor(color) {
+            document.execCommand('foreColor', false, color);
+            document.querySelectorAll('.color-dropdown').forEach(el => el.classList.remove('show'));
+        }
+
+        function toggleMenu() {
+            document.getElementById("myDropdown").classList.toggle("show");
+        }
+        window.onclick = function(e) {
+            if (!e.target.matches('#hamburgerBtn')) {
+                document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.remove('show'));
+            }
+            if (!e.target.matches('.toolbar-btn') && !e.target.matches('.color-btn')) {
+                document.querySelectorAll('.color-dropdown').forEach(m => m.classList.remove('show'));
+            }
+            if (!e.target.closest('.course-dropdown-wrapper')) {
+                document.querySelectorAll('.course-dropdown').forEach(m => m.classList.remove('show'));
+            }
+            if (!e.target.closest('.fosfor-dropdown') && !e.target.matches('.fosfor-trigger-btn')) {
+                document.querySelectorAll('.fosfor-dropdown').forEach(m => m.classList.remove('show'));
+            }
+            if (!e.target.closest('.sticky-dropdown-wrapper')) {
+                document.querySelectorAll('.sticky-dropdown').forEach(m => m.classList.remove('show'));
+            }
+            if (!e.target.matches('.three-dots-btn')) {
+                document.querySelectorAll('.card-menu-dropdown').forEach(m => m.classList.remove('show'));
+            }
+        }
+
+        function openModal(id) {
+            document.getElementById(id).style.display = "flex";
+            if (id === 'modal-videoani') switchVideoView('kamera');
+            if (id === 'modal-dersnotlari') loadActiveCoursePage();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = "none";
+            if (id === 'modal-videoani') stopKamera();
+            if (id === 'modal-notdefteri' || id === 'modal-gunluk' || id === 'modal-dersnotlari') {
+                disableHighlighterMode();
+                closeAllA4Dropdowns(null);
+            }
+        }
+
+        const AGENDA_DAYS = [{
+            key: 'Pazartesi',
+            color: '#ff6b6b',
+            badge: '🚀 Yeni Başlangıç'
+        }, {
+            key: 'Salı',
+            color: '#ff9f43',
+            badge: '🔥 Tam Odak'
+        }, {
+            key: 'Çarşamba',
+            color: '#1dd1a1',
+            badge: '🌿 Yarıladık!'
+        }, {
+            key: 'Perşembe',
+            color: '#54a0ff',
+            badge: '⚡ Güçlü Devam'
+        }, {
+            key: 'Cuma',
+            color: '#a55eea',
+            badge: '🎯 Hafta Finali'
+        }, {
+            key: 'Cumartesi',
+            color: '#feca57',
+            badge: '✨ Tekrar & Keyif'
+        }, {
+            key: 'Pazar',
+            color: '#ff6b81',
+            badge: '🌈 Yeni Haftaya Hazırlık'
+        }];
+
+        const MOTIVATION_QUOTES = [
+            '✨ "Bugün attığın her küçük adım, yarının büyük başarısıdır. Haydi başla!"',
+            '🌟 "Disiplin, hedeflerinle başarın arasındaki en güçlü köprüdür."',
+            '🚀 "Mükemmel olmanıza gerek yok, başlamanız ve devam etmeniz yeterli!"',
+            '🎯 "Gelecekteki sen, bugün gösterdiğin çaba için sana teşekkür edecek."'
+        ];
+
+        function getAgendaData() {
+            const defaultData = {
+                Pazartesi: [],
+                Salı: [],
+                Çarşamba: [],
+                Perşembe: [],
+                Cuma: [],
+                Cumartesi: [],
+                Pazar: []
+            };
+            try {
+                const saved = JSON.parse(localStorage.getItem('fv_weekly_agenda'));
+                return saved ? {...defaultData,
+                    ...saved
+                } : defaultData;
+            } catch (e) {
+                return defaultData;
+            }
+        }
+
+        function saveAgendaData(data) {
+            localStorage.setItem('fv_weekly_agenda', JSON.stringify(data));
+        }
+
+        function openAgendaModal() {
+            document.getElementById("myDropdown").classList.remove("show");
+            const qIdx = new Date().getDay() % MOTIVATION_QUOTES.length;
+            document.getElementById("agendaMotivationQuote").innerText = MOTIVATION_QUOTES[qIdx];
+            renderAgenda();
+            openModal('modal-ajanda');
+        }
+
+        function addAgendaTask(dayKey) {
+            const input = document.getElementById('agenda-input-' + dayKey);
+            const text = (input.value || '').trim();
+            if (!text) return;
+            const data = getAgendaData();
+            data[dayKey].push({
+                text: text,
+                done: false
+            });
+            saveAgendaData(data);
+            input.value = '';
+            renderAgenda();
+        }
+
+        function toggleAgendaTask(dayKey, idx) {
+            const data = getAgendaData();
+            if (data[dayKey] && data[dayKey][idx]) {
+                data[dayKey][idx].done = !data[dayKey][idx].done;
+                saveAgendaData(data);
+                renderAgenda();
+            }
+        }
+
+        function deleteAgendaTask(dayKey, idx) {
+            const data = getAgendaData();
+            if (data[dayKey]) {
+                data[dayKey].splice(idx, 1);
+                saveAgendaData(data);
+                renderAgenda();
+            }
+        }
+
+        function clearCompletedAgenda() {
+            const data = getAgendaData();
+            AGENDA_DAYS.forEach(d => {
+                data[d.key] = (data[d.key] || []).filter(item => !item.done);
+            });
+            saveAgendaData(data);
+            renderAgenda();
+        }
+
+        function renderAgenda() {
+            const grid = document.getElementById('agendaDaysGrid');
+            const data = getAgendaData();
+            grid.innerHTML = '';
+
+            let totalTasks = 0;
+            let doneTasks = 0;
+
+            AGENDA_DAYS.forEach(day => {
+                const tasks = data[day.key] || [];
+                totalTasks += tasks.length;
+                doneTasks += tasks.filter(t => t.done).length;
+
+                let tasksHtml = '';
+                if (tasks.length === 0) {
+                    tasksHtml = `<li style="font-size:12px; opacity:0.6; text-align:center; padding:18px 5px;">Henüz plan eklenmedi ✨</li>`;
+                } else {
+                    tasks.forEach((t, idx) => {
+                        tasksHtml += `
+                            <li class="agenda-task-item ${t.done ? 'done' : ''}">
+                                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; flex:1;">
+                                    <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleAgendaTask('${day.key}', ${idx})">
+                                    <span>${t.text}</span>
+                                </label>
+                                <button class="del-btn" onclick="deleteAgendaTask('${day.key}', ${idx})" title="Sil">×</button>
+                            </li>`;
+                    });
+                }
+
+                grid.innerHTML += `
+                    <div class="agenda-day-card" style="--day-color: ${day.color};">
+                        <div class="agenda-day-header">
+                            <span class="agenda-day-title">${day.key}</span>
+                            <span class="agenda-day-badge">${day.badge}</span>
+                        </div>
+                        <div class="agenda-add-row">
+                            <input type="text" id="agenda-input-${day.key}" placeholder="${day.key} hedefi ekle..." onkeypress="if(event.key === 'Enter') addAgendaTask('${day.key}')">
+                            <button onclick="addAgendaTask('${day.key}')" title="Ekle">+</button>
+                        </div>
+                        <ul class="agenda-task-list">${tasksHtml}</ul>
+                    </div>`;
+            });
+
+            const pct = totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 100);
+            document.getElementById('agendaProgressText').innerText = `Haftalık İlerleme: %${pct} (${doneTasks}/${totalTasks})`;
+            document.getElementById('agendaProgressFill').style.width = pct + '%';
+        }
+
+        const TR_MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+        let calCurrentYear = new Date().getFullYear();
+        let calCurrentMonth = new Date().getMonth();
+        let calSelectedDateStr = formatDateKey(new Date());
+        let dismissedToastIds = new Set();
+
+        function formatDateKey(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatReadableDate(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return `${d} ${TR_MONTHS[m - 1]} ${y}`;
+        }
+
+        function getCalendarEvents() {
+            try {
+                return JSON.parse(localStorage.getItem('fv_calendar_events') || '[]');
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveCalendarEvents(events) {
+            localStorage.setItem('fv_calendar_events', JSON.stringify(events));
+            checkUpcomingCalendarNotifications();
+        }
+
+        function openCalendarModal(preselectDateStr) {
+            document.getElementById("myDropdown").classList.remove("show");
+            if (preselectDateStr) {
+                calSelectedDateStr = preselectDateStr;
+                const [y, m] = preselectDateStr.split('-').map(Number);
+                calCurrentYear = y;
+                calCurrentMonth = m - 1;
+            }
+            renderCalendar();
+            openModal('modal-takvim');
+        }
+
+        function changeCalMonth(delta) {
+            calCurrentMonth += delta;
+            if (calCurrentMonth < 0) {
+                calCurrentMonth = 11;
+                calCurrentYear--;
+            }
+            if (calCurrentMonth > 11) {
+                calCurrentMonth = 0;
+                calCurrentYear++;
+            }
+            renderCalendar();
+        }
+
+        function goCalToday() {
+            const now = new Date();
+            calCurrentYear = now.getFullYear();
+            calCurrentMonth = now.getMonth();
+            calSelectedDateStr = formatDateKey(now);
+            renderCalendar();
+        }
+
+        function selectCalDate(dateStr) {
+            calSelectedDateStr = dateStr;
+            renderCalendar();
+        }
+
+        function addCalendarEvent() {
+            const titleInput = document.getElementById('calEventTitleInput');
+            const colorInput = document.getElementById('calEventColorInput');
+            const title = (titleInput.value || '').trim();
+            if (!title) return alert("Lütfen önemli tarih notunu yazın!");
+
+            const events = getCalendarEvents();
+            events.push({
+                id: Date.now(),
+                date: calSelectedDateStr,
+                title: title,
+                color: colorInput.value
+            });
+            saveCalendarEvents(events);
+            titleInput.value = '';
+            renderCalendar();
+        }
+
+        function deleteCalendarEvent(id) {
+            let events = getCalendarEvents().filter(ev => ev.id !== id);
+            saveCalendarEvents(events);
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            document.getElementById('calMonthYearTitle').innerText = `${TR_MONTHS[calCurrentMonth]} ${calCurrentYear}`;
+            document.getElementById('selectedDateLabel').innerText = `📌 Seçili Tarih: ${formatReadableDate(calSelectedDateStr)}`;
+
+            const grid = document.getElementById('calDaysGrid');
+            grid.innerHTML = '';
+
+            const events = getCalendarEvents();
+            const todayStr = formatDateKey(new Date());
+
+            const firstDay = new Date(calCurrentYear, calCurrentMonth, 1).getDay();
+            const startOffset = (firstDay === 0) ? 6 : firstDay - 1;
+            const daysInMonth = new Date(calCurrentYear, calCurrentMonth + 1, 0).getDate();
+
+            for (let i = 0; i < startOffset; i++) {
+                grid.innerHTML += `<div class="cal-day-cell empty"></div>`;
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${calCurrentYear}-${String(calCurrentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayEvents = events.filter(ev => ev.date === dateStr);
+                let dotsHtml = '';
+                dayEvents.slice(0, 4).forEach(ev => {
+                    dotsHtml += `<span class="cal-dot" style="background:${ev.color};"></span>`;
+                });
+
+                const isToday = dateStr === todayStr ? 'today' : '';
+                const isSelected = dateStr === calSelectedDateStr ? 'selected' : '';
+
+                grid.innerHTML += `
+                    <div class="cal-day-cell ${isToday} ${isSelected}" onclick="selectCalDate('${dateStr}')">
+                        <span>${day}</span>
+                        <div class="cal-dots">${dotsHtml}</div>
+                    </div>`;
+            }
+
+            const listEl = document.getElementById('calEventList');
+            listEl.innerHTML = '';
+            const sortedEvents = [...events].sort((a, b) => a.date.localeCompare(b.date));
+
+            if (sortedEvents.length === 0) {
+                listEl.innerHTML = `<div style="font-size:12px; opacity:0.7; text-align:center; padding:12px;">Henüz kayıtlı önemli tarih yok.</div>`;
+                return;
+            }
+
+            sortedEvents.forEach(ev => {
+                const highlight = ev.date === calSelectedDateStr ? 'border: 1px solid var(--accent-color);' : '';
+                listEl.innerHTML += `
+                    <div class="cal-event-item" style="border-left: 4px solid ${ev.color}; ${highlight}">
+                        <div onclick="selectCalDate('${ev.date}')" style="cursor:pointer; flex:1;">
+                            <div style="font-size:11px; opacity:0.8;">${formatReadableDate(ev.date)}</div>
+                            <div style="font-weight:bold;">${ev.title}</div>
+                        </div>
+                        <button class="del-btn" onclick="deleteCalendarEvent(${ev.id})" title="Sil">×</button>
+                    </div>`;
+            });
+        }
+
+        function checkUpcomingCalendarNotifications() {
+            const container = document.getElementById('calendarToastContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const events = getCalendarEvents();
+            const now = new Date();
+            const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+            events.forEach(ev => {
+                if (dismissedToastIds.has(ev.id)) return;
+                const [y, m, d] = ev.date.split('-').map(Number);
+                const eventMidnight = new Date(y, m - 1, d).getTime();
+                const diffDays = Math.round((eventMidnight - todayMidnight) / (1000 * 60 * 60 * 24));
+
+                if (diffDays >= 0 && diffDays <= 7) {
+                    const badgeText = diffDays === 0 ? "🎉 BUGÜN!" : (diffDays === 1 ? "⏰ YARIN!" : `⏳ ${diffDays} GÜN KALDI`);
+                    container.innerHTML += `
+                        <div class="cal-toast-card" style="border-left-color: ${ev.color};" onclick="openCalendarModal('${ev.date}')">
+                            <button type="button" class="cal-toast-close" onclick="dismissCalendarToast(${ev.id}, event)" title="Kapat">×</button>
+                            <div style="font-size: 11px; font-weight: bold; color: #f39c12; margin-bottom: 2px;">📅 Yaklaşan Tarih • ${badgeText}</div>
+                            <div style="font-size: 13px; font-weight: bold;">${ev.title}</div>
+                            <div style="font-size: 11px; opacity: 0.8; margin-top: 2px;">${formatReadableDate(ev.date)}</div>
+                        </div>`;
+                }
+            });
+        }
+
+        function dismissCalendarToast(id, event) {
+            event.stopPropagation();
+            dismissedToastIds.add(id);
+            checkUpcomingCalendarNotifications();
+        }
+
+        let timerInterval = null;
+        let timeInSeconds = 0;
+        let isPaused = false;
+        let currentSessionMinutes = 0;
+
+        function updateDisplay() {
+            let m = Math.floor(timeInSeconds / 60);
+            let s = timeInSeconds % 60;
+            document.getElementById("timerDisplay").innerText = (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
+        }
+
+        function startPomodoro() {
+            if (timerInterval) return;
+            let mins = parseInt(document.getElementById("userMinutes").value);
+            if (isNaN(mins) || mins <= 0) return alert("Geçerli bir dakika girin!");
+            if (mins > 100) {
+                mins = 100;
+                document.getElementById("userMinutes").value = 100;
+            }
+
+            if (!isPaused && timeInSeconds === 0) {
+                timeInSeconds = mins * 60;
+                currentSessionMinutes = mins;
+            }
+
+            isPaused = false;
+            updateDisplay();
+            document.getElementById("statusMessage").innerText = "Odaklanma Devam Ediyor...";
+            startAiDetectionLoop();
+
+            timerInterval = setInterval(() => {
+                if (timeInSeconds > 0) {
+                    timeInSeconds--;
+                    updateDisplay();
+                } else {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    isPaused = false;
+                    stopAiDetectionLoop();
+                    recordPomodoroStat(currentSessionMinutes);
+                    document.getElementById("statusMessage").innerText = "Süre Doldu!";
+                    alert("Tebrikler! Odak sürenizi tamamladınız.");
+                }
+            }, 1000);
+        }
+
+        function pausePomodoro() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                isPaused = true;
+                stopAiDetectionLoop();
+                document.getElementById("statusMessage").innerText = "Odaklanma Durduruldu.";
+            }
+        }
+
+        function resetPomodoro() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            isPaused = false;
+            stopAiDetectionLoop();
+            let mins = parseInt(document.getElementById("userMinutes").value);
+            if (isNaN(mins) || mins <= 0) mins = 25;
+            if (mins > 100) mins = 100;
+            timeInSeconds = mins * 60;
+            updateDisplay();
+            document.getElementById("statusMessage").innerText = "Sayaç Sıfırlandı.";
+        }
+
+        function recordPomodoroStat(mins) {
+            let stats = JSON.parse(localStorage.getItem('fv_weekly_stats') || '{"Pzt":0,"Sal":0,"Çar":0,"Per":0,"Cum":0,"Cmt":0,"Paz":0}');
+            let dayNames = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+            let today = dayNames[new Date().getDay()];
+            stats[today] += mins;
+            localStorage.setItem('fv_weekly_stats', JSON.stringify(stats));
+        }
+
+        function openStatsModal() {
+            document.getElementById("myDropdown").classList.remove("show");
+            openModal('modal-istatistik');
+            let stats = JSON.parse(localStorage.getItem('fv_weekly_stats') || '{"Pzt":0,"Sal":0,"Çar":0,"Per":0,"Cum":0,"Cmt":0,"Paz":0}');
+            let days = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+            let chartContainer = document.getElementById('statsChartContainer');
+            chartContainer.innerHTML = '';
+            let totalMins = 0;
+            let maxMin = Math.max(...Object.values(stats), 60);
+
+            days.forEach(day => {
+                let val = stats[day] || 0;
+                totalMins += val;
+                let heightPercent = (val / maxMin) * 100;
+                chartContainer.innerHTML += `
+                    <div class="chart-bar-wrapper">
+                        <span class="chart-val">${val} dk</span>
+                        <div class="chart-bar" style="height: ${heightPercent}%;"></div>
+                        <span class="chart-label">${day}</span>
+                    </div>`;
+            });
+
+            let hours = Math.floor(totalMins / 60);
+            let mins = totalMins % 60;
+            document.getElementById('totalWeeklyStatsText').innerText = `Toplam Bu Hafta: ${hours} Saat ${mins} Dakika Odaklandın!`;
+        }
+
+        let todos = [];
+
+        function addTodo() {
+            let val = document.getElementById("todoInput").value.trim();
+            if (!val) return;
+            todos.push({
+                text: val,
+                completed: false
+            });
+            document.getElementById("todoInput").value = "";
+            saveAndRenderTodos();
+        }
+
+        function toggleTodo(index) {
+            todos[index].completed = !todos[index].completed;
+            saveAndRenderTodos();
+        }
+
+        function deleteTodo(index) {
+            todos.splice(index, 1);
+            saveAndRenderTodos();
+        }
+
+        function saveAndRenderTodos() {
+            localStorage.setItem("focusVaultTodos", JSON.stringify(todos));
+            renderTodos();
+        }
+
+        function loadTodos() {
+            let saved = localStorage.getItem("focusVaultTodos");
+            if (saved) {
+                todos = JSON.parse(saved);
+                renderTodos();
+            }
+        }
+
+        function renderTodos() {
+            const list = document.getElementById("todoList");
+            list.innerHTML = "";
+            todos.forEach((item, index) => {
+                list.innerHTML += `<li class="todo-item ${item.completed ? 'completed' : ''}">
+                        <div><input type="checkbox" ${item.completed ? 'checked' : ''} onchange="toggleTodo(${index})"> <span>${item.text}</span></div>
+                        <button class="del-btn" onclick="deleteTodo(${index})">X</button></li>`;
+            });
+        }
+
+        let db;
+        let request = indexedDB.open("FocusVaultDB", 2);
+        request.onupgradeneeded = function(e) {
+            db = e.target.result;
+            if (!db.objectStoreNames.contains("memories")) {
+                db.createObjectStore("memories", {
+                    keyPath: "id",
+                    autoIncrement: true
+                });
+            }
+        };
+        request.onsuccess = function(e) {
+            db = e.target.result;
+            loadMemoriesGallery();
+        };
+
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let streamInfo = null;
+        let mirrorCanvas = document.createElement('canvas');
+        let mirrorCtx = mirrorCanvas.getContext('2d');
+        let mirrorAnimId = null;
+
+        function switchVideoView(view) {
+            document.getElementById('view-kamera').style.display = view === 'kamera' ? 'block' : 'none';
+            document.getElementById('view-galeri').style.display = view === 'galeri' ? 'block' : 'none';
+            document.getElementById('view-kilitli').style.display = view === 'kilitli' ? 'block' : 'none';
+
+            if (view === 'kamera') startKamera();
+            else {
+                stopKamera();
+                loadMemoriesGallery();
+            }
+        }
+
+        function startKamera() {
+            let constraints = {
+                video: true,
+                audio: true
+            };
+
+            navigator.mediaDevices.getUserMedia(constraints)
+                .catch(() => navigator.mediaDevices.getUserMedia({
+                    video: true,
+                    audio: false
+                }))
+                .then(stream => {
+                    streamInfo = stream;
+                    const videoEl = document.getElementById("kamera");
+                    videoEl.srcObject = stream;
+                })
+                .catch(err => alert("Kamera erişim hatası: " + err.message));
+        }
+
+        function stopMirrorLoop() {
+            if (mirrorAnimId) {
+                cancelAnimationFrame(mirrorAnimId);
+                mirrorAnimId = null;
+            }
+        }
+
+        function stopKamera() {
+            stopMirrorLoop();
+            if (streamInfo) {
+                streamInfo.getTracks().forEach(t => t.stop());
+                streamInfo = null;
+            }
+        }
+
+        function startVideoRecord() {
+            const videoEl = document.getElementById("kamera");
+            if (!streamInfo || videoEl.readyState < 2) {
+                return alert("Kamera henüz hazır değil, lütfen bekleyin!");
+            }
+
+            mirrorCanvas.width = videoEl.videoWidth || 640;
+            mirrorCanvas.height = videoEl.videoHeight || 480;
+
+            function drawMirroredFrame() {
+                mirrorCtx.save();
+                mirrorCtx.translate(mirrorCanvas.width, 0);
+                mirrorCtx.scale(-1, 1);
+                mirrorCtx.drawImage(videoEl, 0, 0, mirrorCanvas.width, mirrorCanvas.height);
+                mirrorCtx.restore();
+                mirrorAnimId = requestAnimationFrame(drawMirroredFrame);
+            }
+            stopMirrorLoop();
+            drawMirroredFrame();
+
+            let recordStream = streamInfo;
+            if (mirrorCanvas.captureStream) {
+                const canvasStream = mirrorCanvas.captureStream(30);
+                const tracks = [
+                    ...canvasStream.getVideoTracks(),
+                    ...streamInfo.getAudioTracks()
+                ];
+                recordStream = new MediaStream(tracks);
+            }
+
+            let options = {};
+            if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9')) options = {
+                mimeType: 'video/webm;codecs=vp9'
+            };
+            else if (MediaRecorder.isTypeSupported('video/webm')) options = {
+                mimeType: 'video/webm'
+            };
+            else if (MediaRecorder.isTypeSupported('video/mp4')) options = {
+                mimeType: 'video/mp4'
+            };
+
+            recordedChunks = [];
+            mediaRecorder = new MediaRecorder(recordStream, options);
+
+            mediaRecorder.ondataavailable = e => {
+                if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+            };
+
+            mediaRecorder.onstop = () => {
+                stopMirrorLoop();
+                let type = mediaRecorder.mimeType || 'video/webm';
+                let blob = new Blob(recordedChunks, {
+                    type: type
+                });
+                if (blob.size > 0) {
+                    saveMemoryToDB(blob);
+                    alert("Video başarıyla kasaya mühürlendi!");
+                } else {
+                    alert("Kayıt alınamadı. Lütfen tekrar deneyin.");
+                }
+                recordedChunks = [];
+            };
+
+            mediaRecorder.start(500);
+            document.getElementById("btnBasla").disabled = true;
+            document.getElementById("btnBitir").disabled = false;
+            document.getElementById("btnBasla").style.backgroundColor = "#555";
+            document.getElementById("btnBitir").style.backgroundColor = "#4caf50";
+        }
+
+        function stopVideoRecord() {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                document.getElementById("btnBasla").disabled = false;
+                document.getElementById("btnBitir").disabled = true;
+                document.getElementById("btnBasla").style.backgroundColor = "var(--accent-color)";
+                document.getElementById("btnBitir").style.backgroundColor = "#555";
+            }
+        }
+
+        function saveMemoryToDB(blob) {
+            let tx = db.transaction("memories", "readwrite");
+            tx.objectStore("memories").add({
+                blob: blob,
+                date: new Date().toLocaleString(),
+                unlockDate: null
+            });
+            tx.oncomplete = () => loadMemoriesGallery();
+        }
+
+        function toggleCardMenu(id) {
+            document.querySelectorAll('.card-menu-dropdown').forEach(m => {
+                if (m.id !== 'card-menu-' + id) m.classList.remove('show');
+            });
+            let menu = document.getElementById('card-menu-' + id);
+            if (menu) menu.classList.toggle('show');
+        }
+
+        function lockMemoryPrompt(id) {
+            let inputDate = prompt("Bu anının kilitli kalacağı KİLİT AÇILMA TARİHİNİ girin (Format: YYYY-MM-DDTHH:MM):", new Date(Date.now() + 86400000).toISOString().slice(0, 16));
+            if (inputDate) {
+                let targetTime = new Date(inputDate).getTime();
+                if (isNaN(targetTime) || targetTime <= Date.now()) return alert("Geçerli bir gelecek tarih girin!");
+
+                let tx = db.transaction("memories", "readwrite");
+                let store = tx.objectStore("memories");
+                let getReq = store.get(id);
+                getReq.onsuccess = e => {
+                    let record = e.target.result;
+                    record.unlockDate = targetTime;
+                    store.put(record);
+                };
+                tx.oncomplete = () => {
+                    alert("Video Zaman Kapsülüne Mühürlendi!");
+                    loadMemoriesGallery();
+                };
+            }
+        }
+
+        function loadMemoriesGallery() {
+            if (!db) return;
+            let tx = db.transaction("memories", "readonly");
+            let request = tx.objectStore("memories").getAll();
+
+            request.onsuccess = e => {
+                let items = e.target.result;
+                let gallery = document.getElementById("memories-gallery");
+                let lockedGallery = document.getElementById("locked-memories-gallery");
+                gallery.innerHTML = "";
+                lockedGallery.innerHTML = "";
+
+                let now = Date.now();
+                let openCount = 0,
+                    lockedCount = 0;
+
+                items.forEach(item => {
+                    let isLocked = item.unlockDate && item.unlockDate > now;
+                    let url = URL.createObjectURL(item.blob);
+
+                    if (!isLocked) {
+                        openCount++;
+                        gallery.innerHTML += `
+                            <div class="memory-card">
+                                <button class="three-dots-btn" onclick="toggleCardMenu(${item.id})">⋮</button>
+                                <div class="card-menu-dropdown" id="card-menu-${item.id}">
+                                    <div class="card-menu-item" onclick="lockMemoryPrompt(${item.id})">🔒 Geleceğe Kilitle</div>
+                                    <div class="card-menu-item" onclick="deleteMemory(${item.id})">🗑️ Sil</div>
+                                </div>
+                                <video src="${url}" controls playsinline></video>
+                                <p style="color:#fff; font-size:12px; margin:5px 0;">Çekim: ${item.date}</p>
+                            </div>`;
+                    } else {
+                        lockedCount++;
+                        lockedGallery.innerHTML += `
+                            <div class="memory-card">
+                                <button class="three-dots-btn" onclick="toggleCardMenu(${item.id})">⋮</button>
+                                <div class="card-menu-dropdown" id="card-menu-${item.id}">
+                                    <div class="card-menu-item" onclick="deleteMemory(${item.id})">🗑️ Sil</div>
+                                </div>
+                                <div class="locked-card-overlay">
+                                    <div style="font-size: 40px;">⏳</div>
+                                    <div style="font-size: 14px; font-weight: bold; margin-top: 5px;">Mühürlü Zaman Kapsülü</div>
+                                    <div class="countdown-timer-box" data-unlock="${item.unlockDate}">Hesaplanıyor...</div>
+                                </div>
+                                <p style="color:#fff; font-size:12px; margin:5px 0;">Çekim: ${item.date}</p>
+                            </div>`;
+                    }
+                });
+
+                if (openCount === 0) gallery.innerHTML = "<p style='color:var(--text-color);'>Henüz açık bir anı yok.</p>";
+                if (lockedCount === 0) lockedGallery.innerHTML = "<p style='color:var(--text-color);'>Henüz kilitlenmiş zaman kapsülü yok.</p>";
+            };
+        }
+
+        function startLiveCountdownTimer() {
+            setInterval(() => {
+                let boxes = document.querySelectorAll('.countdown-timer-box');
+                let now = Date.now();
+
+                boxes.forEach(box => {
+                    let unlockTime = parseInt(box.getAttribute('data-unlock'));
+                    let diff = unlockTime - now;
+
+                    if (diff <= 0) {
+                        box.innerText = "Kilit Açıldı! Sayfayı Yenileyin.";
+                    } else {
+                        let seconds = Math.floor((diff / 1000) % 60);
+                        let minutes = Math.floor((diff / (1000 * 60)) % 60);
+                        let hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+                        let days = Math.floor((diff / (1000 * 60 * 60 * 24)) % 30);
+                        let months = Math.floor((diff / (1000 * 60 * 60 * 24 * 30)) % 12);
+                        let years = Math.floor(diff / (1000 * 60 * 60 * 24 * 365));
+
+                        let str = "";
+                        if (years > 0) str += years + " Yıl ";
+                        if (months > 0) str += months + " Ay ";
+                        if (days > 0) str += days + " Gün ";
+                        str += hours + "s " + minutes + "dk " + seconds + "sn";
+
+                        box.innerText = "Açılmasına Kaldı:\n" + str;
+                    }
+                });
+            }, 1000);
+        }
+
+        function deleteMemory(id) {
+            if (confirm("Bu anıyı kalıcı olarak silmek istediğine emin misin?")) {
+                let tx = db.transaction("memories", "readwrite");
+                tx.objectStore("memories").delete(id);
+                tx.oncomplete = () => loadMemoriesGallery();
+            }
+        }
+    </script>
+</body>
+
+</html>
